@@ -101,6 +101,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", escape));
   border-radius: var(--radius-l);
   background: var(--surface);
   box-shadow: var(--shadow-pop);
+  transform-origin: top right;
   animation: drop 0.16s var(--ease);
 }
 @keyframes drop {
@@ -115,7 +116,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", escape));
   gap: 4px;
   padding: 4px;
   border-radius: var(--radius-m);
-  background: var(--surface-2);
+  background: var(--inset);
 }
 .theme {
   display: flex;
@@ -141,10 +142,9 @@ onBeforeUnmount(() => window.removeEventListener("keydown", escape));
   color: var(--text);
 }
 .theme.chosen {
-  background: var(--surface);
+  background: var(--surface-3);
   color: var(--text);
   font-weight: 600;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
 }
 .language {
   padding: 4px 0;
@@ -174,7 +174,7 @@ hr {
   color: var(--muted);
 }
 .entry:hover:not(:disabled) {
-  background: var(--surface-2);
+  background: var(--tonal);
 }
 .entry:disabled {
   opacity: 0.45;

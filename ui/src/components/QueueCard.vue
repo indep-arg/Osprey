@@ -67,6 +67,14 @@ const progressDetails = computed(() => {
   return parts.join("   ");
 });
 
+/** How full the row is, or null when it shows no fill. */
+const filling = computed(() => {
+  const progress = props.item.progress;
+  if (props.item.status !== "downloading" || !progress) return null;
+  if (progress.processing || !progress.total) return null;
+  return fraction(progress.downloaded, progress.total);
+});
+
 // The copy button answers for a moment, so the click is seen to have worked.
 const copied = ref(false);
 async function copy() {
@@ -77,9 +85,28 @@ async function copy() {
 </script>
 
 <template>
-  <article class="card item" :class="[item.status, { compact }]">
+  <article class="item" :class="[item.status, { compact }]">
+    <Transition name="fade">
+      <div
+        v-if="filling !== null"
+        class="catch"
+        role="progressbar"
+        :aria-label="title"
+        :aria-valuenow="Math.round(filling * 100)"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        :style="{ transform: `translateX(${(filling - 1) * 100}%)` }"
+      />
+    </Transition>
     <div class="thumb">
-      <img v-if="item.thumbnail" :src="api.thumbnail(item.id)" alt="" draggable="false" />
+      <img
+        v-if="item.thumbnail"
+        :src="api.thumbnail(item.id)"
+        alt=""
+        loading="lazy"
+        decoding="async"
+        draggable="false"
+      />
       <div v-else class="placeholder">
         <LoaderCircle v-if="item.lookup === 'fetching'" class="spin" />
         <FileVideo v-else />
@@ -209,11 +236,13 @@ async function copy() {
       </button>
     </div>
 
+    <!-- Without a known size, or while processing, there is nothing to fill. -->
     <ProgressBar
-      v-if="item.status === 'downloading' && item.progress"
+      v-if="item.status === 'downloading' && item.progress && filling === null"
       class="edge"
-      :value="fraction(item.progress.downloaded, item.progress.total)"
-      :unknown="item.progress.processing || !item.progress.total"
+      :label="title"
+      :value="0"
+      unknown
     />
   </article>
 </template>
@@ -223,35 +252,50 @@ async function copy() {
   position: relative;
   display: flex;
   align-items: flex-start;
-  gap: 16px;
-  padding: 14px;
+  gap: 14px;
+  padding: 12px 10px 12px 12px;
   overflow: hidden;
-  transition: border-color 0.2s var(--ease);
+  background: var(--surface);
 }
-.item:hover {
-  border-color: var(--border-strong);
+.item > :not(.catch, .edge) {
+  position: relative;
 }
-.item.downloading {
-  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+.catch {
+  position: absolute;
+  inset: 0;
+  background: var(--catch);
+  /* Linear: progress arrives in steady updates, not one move. */
+  transition:
+    transform 0.5s linear,
+    opacity 0.2s var(--ease);
 }
 .item > .edge {
   position: absolute;
   right: 0;
   bottom: 0;
   left: 0;
-  height: 3px;
+  height: 2px;
   border-radius: 0;
+  background: transparent;
 }
 
 /* 16:9, like nearly every thumbnail. */
 .thumb {
   position: relative;
   flex: none;
-  width: 168px;
+  width: 144px;
   aspect-ratio: 16 / 9;
-  border-radius: var(--radius-m);
+  border-radius: var(--radius-s);
   overflow: hidden;
   background: var(--surface-2);
+}
+.thumb::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px var(--image-edge);
+  pointer-events: none;
 }
 .thumb img {
   width: 100%;
@@ -274,10 +318,10 @@ async function copy() {
   position: absolute;
   bottom: 6px;
   padding: 1px 6px;
-  border-radius: 6px;
+  border-radius: 4px;
   background: rgba(0, 0, 0, 0.78);
   color: #fff;
-  font-size: 11.5px;
+  font-size: var(--text-xs);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -309,7 +353,7 @@ async function copy() {
 .title {
   display: -webkit-box;
   overflow: hidden;
-  font-size: 15px;
+  font-size: var(--text-l);
   font-weight: 600;
   line-height: 1.3;
   letter-spacing: -0.005em;
@@ -374,6 +418,16 @@ async function copy() {
   flex: none;
   gap: 2px;
 }
+.actions .icon-btn {
+  color: var(--faint);
+}
+.item:hover .actions .icon-btn,
+.actions .icon-btn:focus-visible {
+  color: var(--muted);
+}
+.actions .icon-btn:hover {
+  color: var(--text);
+}
 
 .compact {
   align-items: center;
@@ -381,7 +435,7 @@ async function copy() {
   padding: 8px 10px;
 }
 .compact .thumb {
-  width: 96px;
+  width: 88px;
 }
 .compact .body {
   gap: 4px;

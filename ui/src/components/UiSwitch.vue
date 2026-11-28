@@ -48,7 +48,7 @@ defineEmits<{ "update:modelValue": [value: boolean] }>();
   border-radius: 50%;
   background: #fff;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
-  transition: transform 0.2s var(--ease);
+  transition: transform 0.2s var(--ease-in-out);
 }
 .on .knob {
   transform: translateX(18px);

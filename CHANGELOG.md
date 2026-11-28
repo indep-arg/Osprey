@@ -13,7 +13,11 @@ All notable changes to Osprey are listed here, newest first. The format follows 
 - A plainer look that sits better on the desktop: flat buttons in the logo's blue instead of a glowing gradient, corners close to the system's own instead of pills, no glow behind the window or the logo, and one blue button per screen (Download; Add is now an ordinary button next to the link field).
 - A queue where some links failed says so in amber; red, and a red bar, are kept for when nothing worked.
 - From five links on, the queue's cards are smaller, so more of them fit.
-- A downloading card shows its progress along its bottom edge.
+- A downloading link fills its row from left to right as it comes in.
+- Colors taken from the logo: its blue for buttons and progress, its teal for what finished. The greys lean the same way.
+- The queue is one list with a row per link, instead of separate cards.
+- Plain buttons are a flat tone without an outline; fields, dropdowns and switches keep theirs. Add turns blue when a link is waiting and nothing is queued yet.
+- Stop is an ordinary button, since it doesn't delete anything.
 - A failed card gives its reason once, not twice.
 - The empty Download screen says how to bring in a link, instead of showing a large icon.
 

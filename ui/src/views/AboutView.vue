@@ -52,11 +52,11 @@ async function open(which: "website" | "report") {
   text-align: center;
 }
 .logo {
-  width: 104px;
-  height: 104px;
+  width: 88px;
+  height: 88px;
 }
 h1 {
-  font-size: 30px;
+  font-size: var(--text-3xl);
   font-weight: 700;
   letter-spacing: -0.02em;
 }

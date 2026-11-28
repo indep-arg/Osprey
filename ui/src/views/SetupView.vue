@@ -170,7 +170,7 @@ async function copyDiagnostics() {
             {{ amount(setup.transfer.received, setup.transfer.total) }}
           </span>
         </div>
-        <ProgressBar :value="setup.welcomeFraction" />
+        <ProgressBar :value="setup.welcomeFraction" :label="welcomeStep" />
       </template>
       <p v-else-if="setup.job" class="caption muted">{{ t("Getting ready...") }}</p>
       <template v-else>
@@ -291,6 +291,7 @@ async function copyDiagnostics() {
         </span>
       </div>
       <ProgressBar
+        :label="setup.transfer.file"
         :value="fraction(setup.transfer.received, setup.transfer.total)"
         :unknown="!setup.transfer.total"
       />
@@ -328,11 +329,11 @@ async function copyDiagnostics() {
   text-align: center;
 }
 .logo {
-  width: 104px;
-  height: 104px;
+  width: 88px;
+  height: 88px;
 }
 .welcome h1 {
-  font-size: 26px;
+  font-size: var(--text-3xl);
   font-weight: 700;
   letter-spacing: -0.015em;
 }

@@ -19,7 +19,13 @@ const open = ref(false);
 const active = ref(0);
 const button = ref<HTMLButtonElement>();
 const list = ref<HTMLElement>();
-const place = ref({ left: "0px", top: "0px", minWidth: "0px", maxHeight: "0px" });
+const place = ref({
+  left: "0px",
+  top: "0px",
+  minWidth: "0px",
+  maxHeight: "0px",
+  transformOrigin: "top left",
+});
 
 const current = computed(() => props.options.find((o) => o.key === props.modelValue));
 
@@ -38,6 +44,8 @@ function position() {
     top: down ? `${box.bottom + gap}px` : `${box.top - gap - height}px`,
     minWidth: `${box.width}px`,
     maxHeight: `${height}px`,
+    // Grows out of the button, above or below it.
+    transformOrigin: down ? "top left" : "bottom left",
   };
 }
 
@@ -170,7 +178,7 @@ onBeforeUnmount(close);
   padding: 0 10px 0 12px;
   border: 1px solid var(--control-border);
   border-radius: var(--radius-s);
-  background: var(--surface-2);
+  background: var(--inset);
   text-align: left;
   cursor: pointer;
   transition:
@@ -241,7 +249,7 @@ onBeforeUnmount(close);
   cursor: pointer;
 }
 .select-list .option.active {
-  background: var(--surface-2);
+  background: var(--tonal);
 }
 .select-list .option.chosen {
   color: var(--accent);
@@ -253,16 +261,16 @@ onBeforeUnmount(close);
   flex: none;
 }
 .pop-enter-active {
-  transition: opacity 0.12s ease;
+  transition: opacity 0.12s var(--ease);
 }
 .pop-enter-active .select-list,
 .pop-enter-active .menu {
   transition:
-    transform 0.14s cubic-bezier(0.2, 0.7, 0.2, 1),
-    opacity 0.12s ease;
+    transform 0.14s var(--ease),
+    opacity 0.12s var(--ease);
 }
 .pop-leave-active {
-  transition: opacity 0.1s ease;
+  transition: opacity 0.1s var(--ease);
 }
 .pop-enter-from,
 .pop-leave-to {

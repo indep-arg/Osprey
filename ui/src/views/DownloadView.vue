@@ -130,23 +130,25 @@ const canUpdateTools = computed(() => !queue.value.usesTools && props.snap.setup
 
     <footer class="footer">
       <div v-if="total > 0" class="progress">
-        <span class="caption" :class="summaryTone">{{ summary }}</span>
+        <span class="summary" :class="summaryTone">{{ summary }}</span>
         <!-- An empty bar under a queue nobody started yet says nothing. -->
         <ProgressBar
           v-if="queue.running || queue.done > 0"
           thin
+          :label="summary"
           :danger="queue.failed > 0 && queue.failed === total"
           :value="queue.fraction"
         />
       </div>
       <div class="actions">
-        <button v-if="queue.running" class="btn btn-danger" @click="api.queue('stop')">
+        <button v-if="queue.running" class="btn stop" @click="api.queue('stop')">
           <Square /> {{ queue.recording ? t("Stop and save") : t("Stop") }}
         </button>
         <!-- Greyed out until there is something to download. -->
         <button
           v-else
-          class="btn btn-primary"
+          class="btn"
+          :class="{ 'btn-primary': queue.hasQueued }"
           :disabled="!queue.hasQueued"
           @click="api.queue('start')"
         >
@@ -194,18 +196,20 @@ const canUpdateTools = computed(() => !queue.value.usesTools && props.snap.setup
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 8px;
+  padding-bottom: 6%;
   text-align: center;
 }
 .empty h2 {
-  font-size: 22px;
+  margin-bottom: 2px;
+  font-size: var(--text-2xl);
   font-weight: 600;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
 }
 .empty .caption {
   max-width: 420px;
 }
-/* Its own lane, so the scrollbar never covers a card's edge. */
+/* Its own lane, so the scrollbar never covers the list's edge. */
 .list-scroll {
   flex: 1;
   min-height: 0;
@@ -218,22 +222,36 @@ const canUpdateTools = computed(() => !queue.value.usesTools && props.snap.setup
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 2px 0 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-l);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  overflow: hidden;
 }
-.list.compact {
-  gap: 6px;
+.list > :deep(* + *) {
+  border-top: 1px solid var(--border);
 }
 .footer {
   display: flex;
   flex: none;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
 }
 .progress {
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+.summary {
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.summary.muted {
+  color: var(--text);
+}
+.stop svg {
+  color: var(--danger);
 }
 .actions {
   display: flex;
