@@ -1,6 +1,6 @@
-// What the page knows: the app's latest snapshot, which screen is showing,
-// and the two activity logs. The app holds the real state; this only
-// mirrors it and decides what is on screen.
+// Page state: the latest snapshot from the app, the current screen and the
+// two activity logs. The app owns the real state; this mirrors it and
+// picks the screen.
 
 import { computed, reactive, watch } from "vue";
 import { api, type Fixed, type LogLine, type Snapshot } from "./api";
@@ -13,7 +13,7 @@ const MAX_LOG = 2000;
 
 interface Log {
   lines: LogLine[];
-  /** The revision the lines were last brought up to. */
+  /** The log revision the lines were last updated to. */
   revision: number;
   loading: boolean;
 }
@@ -56,14 +56,14 @@ export const dark = computed(() => {
   return choice === "system" ? store.systemDark : choice === "dark";
 });
 
-/** Brings a log up to date: only the lines the page doesn't have yet. */
+/** Fetches only the log lines the page doesn't have yet. */
 async function refreshLog(which: "queue" | "setup", revision: number) {
   const log = store.logs[which];
   if (log.loading || log.revision === revision) return;
   log.loading = true;
   try {
-    // From the last line it has, which may have been repeated since and
-    // then carries a count now.
+    // Start from the last line we have: it may have been repeated since and
+    // now carry a count.
     const from = log.lines.length ? log.lines[log.lines.length - 1].seq : 0;
     const fresh = await api.logSince(which, from);
     if (fresh.length) {
@@ -98,7 +98,7 @@ function take(snapshot: Snapshot) {
   void refreshLog("setup", snapshot.setup.logRevision);
 }
 
-/** What only changes with the language, the translations among it. */
+/** Data that only changes with the language, including the translations. */
 export async function loadFixed() {
   const fixed = await api.fixed();
   setCatalog(fixed.catalog);
@@ -143,8 +143,8 @@ async function offerClipboard() {
 }
 
 export async function addLinks() {
-  // What couldn't be queued stays in the field, to be fixed; why is said
-  // next to the Download button (the snapshot's queue.problem).
+  // Links that couldn't be queued stay in the field to be fixed; the reason
+  // shows next to the Download button (queue.problem).
   const input = store.input.trim() ? store.input : store.clipboardOffer;
   store.clipboardOffer = "";
   const field = await api.addLinks(input);
@@ -156,7 +156,7 @@ export function canOpen(target: Page): boolean {
   const snap = store.snap;
   if (!snap) return false;
   if (target === "download") return snap.canDownload;
-  // yt-dlp is running: what is in bin/ must be left alone.
+  // While yt-dlp runs, the files in bin/ must not change.
   if (target === "setup") return !snap.queue.usesTools;
   return true;
 }

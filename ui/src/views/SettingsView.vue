@@ -23,12 +23,12 @@ const audioQualities = Array.from({ length: 11 }, (_, n) => ({ key: String(n), l
 // Lossless formats ignore the quality scale, so it isn't asked about.
 const lossless = computed(() => ["flac", "alac", "wav"].includes(setting("audio_format")));
 
-// The less common sections are folded away until asked for. Not saved:
-// every launch starts with the short page.
+// Less common sections are hidden until opened. Not saved: every launch
+// starts with them hidden.
 const showAdvanced = ref(store.dev.advanced);
 
-// The history's own entries, shown one by one while this is a list, and
-// the two step way to throw it away.
+// The history entries, while the list is open, and the two-step
+// confirmation for clearing it.
 const historyEntries = ref<string[] | null>(null);
 const confirmingClear = ref(false);
 
@@ -285,7 +285,7 @@ const historySummary = computed(() => {
           </p>
         </template>
         <div class="row">
-          <!-- A name, the same in every language. -->
+          <!-- A product name, not translated. -->
           <span class="row-label">SponsorBlock</span>
           <div class="control">
             <UiSelect
@@ -362,7 +362,7 @@ const historySummary = computed(() => {
       </div>
     </section>
 
-    <!-- The Flatpak is updated by Flathub, so it never looks for itself. -->
+    <!-- Flathub updates the Flatpak, so it doesn't check for updates itself. -->
     <section v-if="!fixed?.bundled">
       <h2 class="section-title">{{ t("Updates") }}</h2>
       <div class="card">
@@ -541,7 +541,7 @@ const historySummary = computed(() => {
                 @update:model-value="toggle('archive_stop')"
               />
             </div>
-            <!-- What the history holds, and a two step way to throw it away. -->
+            <!-- History size, its entries, and a two-step way to clear it. -->
             <div>
               <div v-if="confirmingClear" class="row">
                 <span class="row-label warning-text">

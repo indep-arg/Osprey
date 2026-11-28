@@ -1,7 +1,6 @@
 <script setup lang="ts">
-// A progress bar. Without a known fraction it shows that something is
-// going on instead of how far it is.
-// `danger`: what it measures ended badly (a queue where links failed).
+// A progress bar. With `unknown`, it shows activity instead of an amount.
+// `danger`: red fill, for a queue where every link failed.
 // `label`: what screen readers announce for the bar.
 defineProps<{ value: number; unknown?: boolean; thin?: boolean; danger?: boolean; label?: string }>();
 </script>

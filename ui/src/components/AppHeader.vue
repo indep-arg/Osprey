@@ -35,12 +35,12 @@ const title = computed(() => {
   }
 });
 
-// The first launch's welcome has its own title, and nowhere to go back to.
+// The first-launch welcome has its own title and no back button.
 const welcoming = computed(() => store.page === "setup" && store.snap?.setup.welcoming);
 const canGoBack = computed(() => store.page !== "download" && canOpen("download"));
 
-// A text field drops line breaks from what is pasted, which would glue
-// several links into one. They are separated by spaces instead.
+// A text field drops line breaks when pasting, which would join several
+// links into one. Replace them with spaces instead.
 function paste(event: ClipboardEvent) {
   const text = event.clipboardData?.getData("text");
   if (!text || !/[\r\n]/.test(text)) return;
@@ -55,7 +55,7 @@ function paste(event: ClipboardEvent) {
 <template>
   <header class="header">
     <div class="side">
-      <!-- Shown only where it leads somewhere, rather than greyed out. -->
+      <!-- Hidden, not disabled, when there is nowhere to go back to. -->
       <button
         v-if="canGoBack"
         class="icon-btn"

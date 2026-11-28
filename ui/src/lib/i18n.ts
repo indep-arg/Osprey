@@ -15,8 +15,7 @@ export interface Catalog {
 
 type Params = Record<string, string | number>;
 
-// Read by every t() while rendering, so choosing another language redraws
-// what is on screen.
+// Reactive, so changing the language re-renders every t() call.
 const catalog = shallowRef<Catalog | null>(null);
 let pluralIndex: (n: number) => number = (n) => (n === 1 ? 0 : 1);
 

@@ -1,5 +1,5 @@
-/* Osprey's look: the colors of both themes, the type, and the handful of
-   shapes every screen is built from (buttons, cards, fields, rows). */
+/* Global styles: theme colors, type, and the shared components (buttons,
+   cards, fields, rows). */
 
 :root {
   --font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Inter", "Cantarell",
@@ -120,7 +120,7 @@ body {
   line-height: 1.45;
   -webkit-font-smoothing: antialiased;
   overflow: hidden;
-  /* An app, not a document: text is selected where it is useful only. */
+  /* Text is only selectable where it's useful (see .selectable). */
   user-select: none;
   cursor: default;
 }
@@ -160,7 +160,7 @@ img {
   outline-offset: 2px;
 }
 
-/* Scrollbars thin and quiet, in both webviews. */
+/* Thin scrollbars in both webviews (WebView2 and WebKitGTK). */
 * {
   scrollbar-width: thin;
   scrollbar-color: var(--surface-3) transparent;
@@ -200,8 +200,8 @@ img {
   color: var(--danger);
 }
 
-/* Every screen's content: one width, centered, the same room around it,
-   so nothing moves when the screen changes. */
+/* Same width and padding on every screen, so content doesn't shift when
+   switching screens. */
 .page {
   width: 100%;
   max-width: var(--page-width);
@@ -306,7 +306,7 @@ img {
   height: 14px;
 }
 
-/* A button that is only an icon; its name is its tooltip. */
+/* Icon-only button; its label goes in title and aria-label. */
 .icon-btn {
   display: inline-grid;
   place-items: center;
@@ -355,7 +355,7 @@ img {
   font-weight: 600;
 }
 
-/* A card's rows with a line between each two. */
+/* Rows inside a card, with a divider between them. */
 .rows > * + * {
   border-top: 1px solid var(--border);
 }
@@ -418,7 +418,7 @@ img {
   white-space: nowrap;
 }
 
-/* Notices: one line that says something changed, tinted by its tone. */
+/* Notices: a one-line message tinted by --tone. */
 .notice {
   display: flex;
   align-items: center;
@@ -440,7 +440,7 @@ img {
   min-width: 0;
 }
 
-/* What appears and goes */
+/* Transitions */
 .fade-enter-active,
 .fade-leave-active {
   transition: opacity 0.18s var(--ease);

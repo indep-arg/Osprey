@@ -1,7 +1,6 @@
 <script setup lang="ts">
-// A dropdown: the one every choice in the app is made with, so they all
-// look and behave alike. The list is placed over the page rather than
-// inside its card, so a card near the bottom can't cut it off.
+// The dropdown used for every choice in the app. The list is teleported
+// to the body so a card near the bottom can't clip it.
 import { computed, nextTick, onBeforeUnmount, ref } from "vue";
 import { Check, ChevronDown } from "@lucide/vue";
 import type { Choice } from "../lib/api";
@@ -36,7 +35,7 @@ function position() {
   const wanted = Math.min(props.options.length * 36 + 12, 320);
   const below = window.innerHeight - box.bottom - gap - 8;
   const above = box.top - gap - 8;
-  // Below when it fits, or when there is more room there anyway.
+  // Open below if it fits, or if there is more room below than above.
   const down = below >= wanted || below >= above;
   const height = Math.max(120, Math.min(wanted, down ? below : above));
   place.value = {
@@ -44,7 +43,7 @@ function position() {
     top: down ? `${box.bottom + gap}px` : `${box.top - gap - height}px`,
     minWidth: `${box.width}px`,
     maxHeight: `${height}px`,
-    // Grows out of the button, above or below it.
+    // Scale from the edge next to the button.
     transformOrigin: down ? "top left" : "bottom left",
   };
 }
@@ -65,7 +64,7 @@ async function show() {
   );
   position();
   open.value = true;
-  // Whatever moves the button leaves the list behind: close instead.
+  // Close on resize, scroll or blur, since the list doesn't follow the button.
   window.addEventListener("resize", close);
   window.addEventListener("scroll", close, true);
   window.addEventListener("blur", close);

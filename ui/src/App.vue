@@ -13,8 +13,8 @@ onMounted(async () => {
   try {
     await start();
   } finally {
-    // The window is hidden until the page has drawn itself, so it never
-    // shows up empty: wait for that frame, then ask to be shown.
+    // The window stays hidden until the first frame is drawn, so it never
+    // shows up empty.
     await nextTick();
     requestAnimationFrame(() => requestAnimationFrame(() => void api.windowReady()));
   }

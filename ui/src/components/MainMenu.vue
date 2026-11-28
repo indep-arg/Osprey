@@ -16,8 +16,8 @@ const themes = computed(() => [
   { key: "dark", label: t("Dark"), icon: Moon },
 ]);
 
-// Each translation by its own name, so it can be found by someone who
-// can't read the current one.
+// Each language is listed by its own name, so people who can't read the
+// current language can still find theirs.
 const languages = computed(() => [
   { key: "", label: t("System language") },
   ...(store.fixed?.languages ?? []),
@@ -36,10 +36,10 @@ onBeforeUnmount(() => window.removeEventListener("keydown", escape));
 </script>
 
 <template>
-  <!-- A click anywhere outside the menu closes it, and reaches nothing
+  <!-- A click outside the menu closes it without reaching what is
        underneath. -->
-  <!-- On the body rather than in the header bar: the bar's blur would
-       otherwise make this layer only as large as the bar itself. -->
+  <!-- On the body, outside the header's stacking context, so the layer
+       covers the whole window. -->
   <Teleport to="body">
     <div class="menu-layer" @mousedown.self="emit('close')">
     <div class="menu" role="menu">

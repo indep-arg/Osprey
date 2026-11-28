@@ -10,7 +10,7 @@ import logo from "../assets/logo.svg";
 
 defineProps<{ snap: Snapshot }>();
 
-// Said here when no browser opened the page, with its address to copy.
+// Shown when no browser opened the link, with the address to copy.
 const linkProblem = ref<string | null>(null);
 async function open(which: "website" | "report") {
   linkProblem.value = await api.openLink(which);

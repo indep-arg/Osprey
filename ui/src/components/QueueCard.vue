@@ -1,7 +1,6 @@
 <script setup lang="ts">
-// One link of the queue: its thumbnail (a placeholder while it loads, or
-// when the lookup failed), title and details, the choices it downloads
-// with, where it is at, and the actions it allows right now.
+// One queue item: thumbnail (or a placeholder), title, details, download
+// options, status and the actions available now.
 import { computed, ref } from "vue";
 import {
   Check,
@@ -75,7 +74,7 @@ const filling = computed(() => {
   return fraction(progress.downloaded, progress.total);
 });
 
-// The copy button answers for a moment, so the click is seen to have worked.
+// Show a check mark for a moment after copying, so the user knows it worked.
 const copied = ref(false);
 async function copy() {
   await api.queue("copy", props.item.id);
@@ -131,9 +130,8 @@ async function copy() {
       </p>
       <p v-else-if="details" class="caption muted">{{ details }}</p>
 
-      <!-- The same two controls in every state: dropdowns while the link
-           waits, the same shapes without an arrow once it can't change.
-           Quality means nothing for audio. -->
+      <!-- Dropdowns while the item is queued, fixed chips of the same size
+           after that. Quality doesn't apply to audio. -->
       <div class="picks">
         <template v-if="item.status === 'queued'">
           <UiSelect
@@ -190,8 +188,7 @@ async function copy() {
         <CircleCheck /> {{ t("Completed") }}
       </div>
 
-      <!-- The reason in ordinary text under a short red heading, and the
-           way out right under it. -->
+      <!-- A short red heading, the error text, and a Retry button. -->
       <div v-else-if="item.status === 'failed'" class="failure">
         <div class="status danger-text"><CircleX /> {{ t("Failed") }}</div>
         <p class="caption selectable">{{ item.error }}</p>
@@ -201,7 +198,7 @@ async function copy() {
       </div>
     </div>
 
-    <!-- Only what applies is shown, rather than greyed-out buttons. -->
+    <!-- Only actions that apply are shown; none are shown disabled. -->
     <div class="actions">
       <template v-if="item.status === 'completed' && item.path">
         <button
@@ -264,7 +261,7 @@ async function copy() {
   position: absolute;
   inset: 0;
   background: var(--catch);
-  /* Linear: progress arrives in steady updates, not one move. */
+  /* Linear, because progress arrives in regular updates. */
   transition:
     transform 0.5s linear,
     opacity 0.2s var(--ease);
@@ -341,8 +338,8 @@ async function copy() {
   height: 12px;
 }
 
-/* Takes what is left and wraps inside it, so a long error can't push the
-   actions out of the card. */
+/* Takes the remaining width and wraps, so a long error can't push the
+   actions out of the row. */
 .body {
   display: flex;
   flex: 1;

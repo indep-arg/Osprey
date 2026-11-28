@@ -19,15 +19,15 @@ import QueueCard from "../components/QueueCard.vue";
 
 const props = defineProps<{ snap: Snapshot }>();
 
-// The activity log is folded away until asked for.
+// The activity log is hidden until the user opens it.
 const showLog = ref(false);
 
 const queue = computed(() => props.snap.queue);
 const total = computed(() => queue.value.items.length);
 const compact = computed(() => total.value >= 5);
 
-// A failed link is finished, but not done: it is counted on its own, so a
-// queue where nothing worked never reads "All done.".
+// Failed links are counted separately, so a queue where nothing worked
+// never says "All done.".
 const summary = computed(() => {
   const failed = queue.value.failed;
   const counts = { done: queue.value.done - failed, total: total.value };
@@ -60,9 +60,9 @@ const summary = computed(() => {
     : t("Queue ready: {done} of {total} complete", counts);
 });
 
-// Sites change their pages all the time and yt-dlp follows within days, so
-// an old one is the usual reason a download suddenly fails. A bundled one
-// comes with the package, so the way out is updating Osprey itself.
+// Sites change often and yt-dlp keeps up within days, so an old yt-dlp is
+// the usual reason downloads start failing. A bundled yt-dlp is updated by
+// updating Osprey.
 const staleNotice = computed(() => {
   const age = props.snap.setup.ytdlpAge;
   if (age === null) return null;
@@ -87,7 +87,7 @@ const canUpdateTools = computed(() => !queue.value.usesTools && props.snap.setup
 
 <template>
   <div class="download page">
-    <!-- The notices sit in the page, lined up with what is below. -->
+    <!-- Notices are inside the page, aligned with the content below. -->
     <div v-if="snap.appUpdate" class="notice update">
       <Sparkles />
       <span class="notice-text">
@@ -131,7 +131,7 @@ const canUpdateTools = computed(() => !queue.value.usesTools && props.snap.setup
     <footer class="footer">
       <div v-if="total > 0" class="progress">
         <span class="summary" :class="summaryTone">{{ summary }}</span>
-        <!-- An empty bar under a queue nobody started yet says nothing. -->
+        <!-- No bar until the queue has started. -->
         <ProgressBar
           v-if="queue.running || queue.done > 0"
           thin
@@ -209,7 +209,7 @@ const canUpdateTools = computed(() => !queue.value.usesTools && props.snap.setup
 .empty .caption {
   max-width: 420px;
 }
-/* Its own lane, so the scrollbar never covers the list's edge. */
+/* Scrolls in its own column, so the scrollbar doesn't cover the list's edge. */
 .list-scroll {
   flex: 1;
   min-height: 0;

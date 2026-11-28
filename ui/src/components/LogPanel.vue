@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// An activity log: what the app did, line by line. It follows the newest
-// line unless the reader scrolled up to look at something.
+// An activity log. It scrolls to the newest line unless the user has
+// scrolled up.
 import { nextTick, ref, watch } from "vue";
 import type { LogLine } from "../lib/api";
 
