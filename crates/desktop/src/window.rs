@@ -1,4 +1,4 @@
-//! The window itself: how it opens and what is remembered of it.
+//! The main window: how it opens and what is saved about it.
 
 use std::time::Duration;
 
@@ -11,7 +11,7 @@ pub const MAIN: &str = "main";
 /// Below this the Settings rows and the queue cards overlap.
 const MIN_SIZE: (f64, f64) = (720.0, 520.0);
 
-/// The latest the window is shown, even if the page never said it was
+/// Show the window after this long even if the page never reported it was
 /// drawn (see [`open`]).
 const REVEAL_DEADLINE: Duration = Duration::from_secs(3);
 
@@ -92,8 +92,8 @@ pub fn remember(window: &tauri::Window, paths: &Paths) {
         .unwrap_or((0.0, 0.0));
     // Only Windows reads and sets the place the same way: X11 reports where
     // the inside of the window is but puts the frame there, so the window
-    // would creep down by its title bar on every launch, and Wayland tells
-    // nothing.
+    // would creep down by its title bar on every launch, and Wayland doesn't
+    // report it at all.
     let position = window
         .outer_position()
         .ok()

@@ -6,33 +6,36 @@ All notable changes to Osprey are listed here, newest first. The format follows 
 
 ### Added
 
-- A copied HTTP or HTTPS link appears as a gray suggestion in the link field; it is queued only when you press Add.
+- When you copy a video link and come back to Osprey, the link appears in the link field as a gray suggestion. It's only added to the queue when you press Add.
 
 ### Changed
 
-- A plainer look that sits better on the desktop: flat buttons in the logo's blue instead of a glowing gradient, corners close to the system's own instead of pills, no glow behind the window or the logo, and one blue button per screen (Download; Add is now an ordinary button next to the link field).
-- A queue where some links failed says so in amber; red, and a red bar, are kept for when nothing worked.
-- From five links on, the queue's cards are smaller, so more of them fit.
-- A downloading card shows its progress along its bottom edge.
-- A failed card gives its reason once, not twice.
-- The empty Download screen says how to bring in a link, instead of showing a large icon.
-
-- With a speed limit, parts are downloaded one at a time, so the limit is the total speed. yt-dlp applies it to each part, and five at once went five times over it.
-- A card offers only the qualities its video has ("Up to 1080p" is gone for a video that goes up to 720p), and its size follows the quality and the kind chosen.
-- Certificates are checked against the system's own, so installing and updating the tools works behind an antivirus or a company network that inspects HTTPS. When a certificate isn't trusted, the app says so instead of blaming the internet connection.
-- Improved control contrast and consistency, and clarified download status messages and action labels.
+- A new, calmer look that fits in better on Windows and Linux: colors taken from the logo, flat buttons, and corners like the system's own instead of rounded pills.
+- The queue is now a single list with one row per link. With five or more links the rows get smaller, so more fit on the screen.
+- A link that is downloading fills its row from left to right as it progresses.
+- Only one button is blue at a time, so the next step is easy to spot: Add while a link is waiting, and Download once something is in the queue.
+- Stop is no longer red, since stopping doesn't delete anything.
+- When some links in the queue fail, the summary turns amber. Red is kept for when nothing worked.
+- A failed link shows its reason once instead of twice.
+- The empty Download screen explains how to add a link.
+- Each link only offers the qualities its video really has (no "Up to 1080p" for a 720p video), and its size updates when you change the quality or what to download.
+- With a speed limit set, the limit now applies to the whole download. Before, it applied to each of the five parts downloaded at once, so a download could go up to five times over the limit.
+- Installing and updating yt-dlp, FFmpeg and Deno now works behind antivirus software or company networks that inspect secure connections. If a certificate isn't trusted, Osprey says so instead of blaming your internet connection.
+- Easier to read and use: stronger contrast on buttons and fields, clearer status messages and button labels, and progress bars that screen readers can announce.
 
 ### Fixed
 
-- Stopping a download while it was being converted (to MP3, for example) left a cut-off file under the final name, which the next try then took for finished. It is now removed, and the next try converts again.
+- The estimated size of most YouTube videos was far too small (for example ~28 MB for a 700 MB 4K video).
+- On Linux, the queue stuck out past the buttons below it when it didn't fill the window.
+- Stopping a download while it was being converted (to MP3, for example) left a cut-off file that the next attempt treated as finished. It's now removed, and the next attempt converts it again.
 - A failed or stopped download no longer leaves its thumbnail behind in the folder.
 - A queue where downloads failed said "All done." with a full bar. It now says how many failed.
-- When a folder, a file or a link couldn't be opened, nothing was said outside the activity log. It is now said next to the buttons, or on the About page.
-- Screen readers heard two "Download" controls on a card: the kind of download is now called "What to download".
+- When a folder, file or link couldn't be opened, the reason only appeared in the activity log. It now appears next to the buttons, or on the About page.
+- Screen readers announced two "Download" controls for each link. The type of download is now called "What to download".
 
 ### Security
 
-- Updated the transitive `cookie` dependency to 0.18.3 to address RUSTSEC-2026-0594.
+- Updated an internal library (`cookie` 0.18.3) to fix a known security issue (RUSTSEC-2026-0594).
 
 ## [0.9.0] - 2026-11-21
 

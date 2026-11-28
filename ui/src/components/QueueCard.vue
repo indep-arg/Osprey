@@ -1,7 +1,6 @@
 <script setup lang="ts">
-// One link of the queue: its thumbnail (a placeholder while it loads, or
-// when the lookup failed), title and details, the choices it downloads
-// with, where it is at, and the actions it allows right now.
+// One queue item: thumbnail (or a placeholder), title, details, download
+// options, status and the actions available now.
 import { computed, ref } from "vue";
 import {
   Check,
@@ -67,7 +66,15 @@ const progressDetails = computed(() => {
   return parts.join("   ");
 });
 
-// The copy button answers for a moment, so the click is seen to have worked.
+/** How full the row is, or null when it shows no fill. */
+const filling = computed(() => {
+  const progress = props.item.progress;
+  if (props.item.status !== "downloading" || !progress) return null;
+  if (progress.processing || !progress.total) return null;
+  return fraction(progress.downloaded, progress.total);
+});
+
+// Show a check mark for a moment after copying, so the user knows it worked.
 const copied = ref(false);
 async function copy() {
   await api.queue("copy", props.item.id);
@@ -77,9 +84,28 @@ async function copy() {
 </script>
 
 <template>
-  <article class="card item" :class="[item.status, { compact }]">
+  <article class="item" :class="[item.status, { compact }]">
+    <Transition name="fade">
+      <div
+        v-if="filling !== null"
+        class="catch"
+        role="progressbar"
+        :aria-label="title"
+        :aria-valuenow="Math.round(filling * 100)"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        :style="{ transform: `translateX(${(filling - 1) * 100}%)` }"
+      />
+    </Transition>
     <div class="thumb">
-      <img v-if="item.thumbnail" :src="api.thumbnail(item.id)" alt="" draggable="false" />
+      <img
+        v-if="item.thumbnail"
+        :src="api.thumbnail(item.id)"
+        alt=""
+        loading="lazy"
+        decoding="async"
+        draggable="false"
+      />
       <div v-else class="placeholder">
         <LoaderCircle v-if="item.lookup === 'fetching'" class="spin" />
         <FileVideo v-else />
@@ -104,9 +130,8 @@ async function copy() {
       </p>
       <p v-else-if="details" class="caption muted">{{ details }}</p>
 
-      <!-- The same two controls in every state: dropdowns while the link
-           waits, the same shapes without an arrow once it can't change.
-           Quality means nothing for audio. -->
+      <!-- Dropdowns while the item is queued, fixed chips of the same size
+           after that. Quality doesn't apply to audio. -->
       <div class="picks">
         <template v-if="item.status === 'queued'">
           <UiSelect
@@ -163,8 +188,7 @@ async function copy() {
         <CircleCheck /> {{ t("Completed") }}
       </div>
 
-      <!-- The reason in ordinary text under a short red heading, and the
-           way out right under it. -->
+      <!-- A short red heading, the error text, and a Retry button. -->
       <div v-else-if="item.status === 'failed'" class="failure">
         <div class="status danger-text"><CircleX /> {{ t("Failed") }}</div>
         <p class="caption selectable">{{ item.error }}</p>
@@ -174,7 +198,7 @@ async function copy() {
       </div>
     </div>
 
-    <!-- Only what applies is shown, rather than greyed-out buttons. -->
+    <!-- Only actions that apply are shown; none are shown disabled. -->
     <div class="actions">
       <template v-if="item.status === 'completed' && item.path">
         <button
@@ -209,11 +233,13 @@ async function copy() {
       </button>
     </div>
 
+    <!-- Without a known size, or while processing, there is nothing to fill. -->
     <ProgressBar
-      v-if="item.status === 'downloading' && item.progress"
+      v-if="item.status === 'downloading' && item.progress && filling === null"
       class="edge"
-      :value="fraction(item.progress.downloaded, item.progress.total)"
-      :unknown="item.progress.processing || !item.progress.total"
+      :label="title"
+      :value="0"
+      unknown
     />
   </article>
 </template>
@@ -223,35 +249,50 @@ async function copy() {
   position: relative;
   display: flex;
   align-items: flex-start;
-  gap: 16px;
-  padding: 14px;
+  gap: 14px;
+  padding: 12px 10px 12px 12px;
   overflow: hidden;
-  transition: border-color 0.2s var(--ease);
+  background: var(--surface);
 }
-.item:hover {
-  border-color: var(--border-strong);
+.item > :not(.catch, .edge) {
+  position: relative;
 }
-.item.downloading {
-  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+.catch {
+  position: absolute;
+  inset: 0;
+  background: var(--catch);
+  /* Linear, because progress arrives in regular updates. */
+  transition:
+    transform 0.5s linear,
+    opacity 0.2s var(--ease);
 }
 .item > .edge {
   position: absolute;
   right: 0;
   bottom: 0;
   left: 0;
-  height: 3px;
+  height: 2px;
   border-radius: 0;
+  background: transparent;
 }
 
 /* 16:9, like nearly every thumbnail. */
 .thumb {
   position: relative;
   flex: none;
-  width: 168px;
+  width: 144px;
   aspect-ratio: 16 / 9;
-  border-radius: var(--radius-m);
+  border-radius: var(--radius-s);
   overflow: hidden;
   background: var(--surface-2);
+}
+.thumb::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px var(--image-edge);
+  pointer-events: none;
 }
 .thumb img {
   width: 100%;
@@ -274,10 +315,10 @@ async function copy() {
   position: absolute;
   bottom: 6px;
   padding: 1px 6px;
-  border-radius: 6px;
+  border-radius: 4px;
   background: rgba(0, 0, 0, 0.78);
   color: #fff;
-  font-size: 11.5px;
+  font-size: var(--text-xs);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -297,8 +338,8 @@ async function copy() {
   height: 12px;
 }
 
-/* Takes what is left and wraps inside it, so a long error can't push the
-   actions out of the card. */
+/* Takes the remaining width and wraps, so a long error can't push the
+   actions out of the row. */
 .body {
   display: flex;
   flex: 1;
@@ -309,7 +350,7 @@ async function copy() {
 .title {
   display: -webkit-box;
   overflow: hidden;
-  font-size: 15px;
+  font-size: var(--text-l);
   font-weight: 600;
   line-height: 1.3;
   letter-spacing: -0.005em;
@@ -374,6 +415,16 @@ async function copy() {
   flex: none;
   gap: 2px;
 }
+.actions .icon-btn {
+  color: var(--faint);
+}
+.item:hover .actions .icon-btn,
+.actions .icon-btn:focus-visible {
+  color: var(--muted);
+}
+.actions .icon-btn:hover {
+  color: var(--text);
+}
 
 .compact {
   align-items: center;
@@ -381,7 +432,7 @@ async function copy() {
   padding: 8px 10px;
 }
 .compact .thumb {
-  width: 96px;
+  width: 88px;
 }
 .compact .body {
   gap: 4px;

@@ -1,7 +1,6 @@
 <script setup lang="ts">
-// A dropdown: the one every choice in the app is made with, so they all
-// look and behave alike. The list is placed over the page rather than
-// inside its card, so a card near the bottom can't cut it off.
+// The dropdown used for every choice in the app. The list is teleported
+// to the body so a card near the bottom can't clip it.
 import { computed, nextTick, onBeforeUnmount, ref } from "vue";
 import { Check, ChevronDown } from "@lucide/vue";
 import type { Choice } from "../lib/api";
@@ -19,7 +18,13 @@ const open = ref(false);
 const active = ref(0);
 const button = ref<HTMLButtonElement>();
 const list = ref<HTMLElement>();
-const place = ref({ left: "0px", top: "0px", minWidth: "0px", maxHeight: "0px" });
+const place = ref({
+  left: "0px",
+  top: "0px",
+  minWidth: "0px",
+  maxHeight: "0px",
+  transformOrigin: "top left",
+});
 
 const current = computed(() => props.options.find((o) => o.key === props.modelValue));
 
@@ -30,7 +35,7 @@ function position() {
   const wanted = Math.min(props.options.length * 36 + 12, 320);
   const below = window.innerHeight - box.bottom - gap - 8;
   const above = box.top - gap - 8;
-  // Below when it fits, or when there is more room there anyway.
+  // Open below if it fits, or if there is more room below than above.
   const down = below >= wanted || below >= above;
   const height = Math.max(120, Math.min(wanted, down ? below : above));
   place.value = {
@@ -38,6 +43,8 @@ function position() {
     top: down ? `${box.bottom + gap}px` : `${box.top - gap - height}px`,
     minWidth: `${box.width}px`,
     maxHeight: `${height}px`,
+    // Scale from the edge next to the button.
+    transformOrigin: down ? "top left" : "bottom left",
   };
 }
 
@@ -57,7 +64,7 @@ async function show() {
   );
   position();
   open.value = true;
-  // Whatever moves the button leaves the list behind: close instead.
+  // Close on resize, scroll or blur, since the list doesn't follow the button.
   window.addEventListener("resize", close);
   window.addEventListener("scroll", close, true);
   window.addEventListener("blur", close);
@@ -170,7 +177,7 @@ onBeforeUnmount(close);
   padding: 0 10px 0 12px;
   border: 1px solid var(--control-border);
   border-radius: var(--radius-s);
-  background: var(--surface-2);
+  background: var(--inset);
   text-align: left;
   cursor: pointer;
   transition:
@@ -241,7 +248,7 @@ onBeforeUnmount(close);
   cursor: pointer;
 }
 .select-list .option.active {
-  background: var(--surface-2);
+  background: var(--tonal);
 }
 .select-list .option.chosen {
   color: var(--accent);
@@ -253,16 +260,16 @@ onBeforeUnmount(close);
   flex: none;
 }
 .pop-enter-active {
-  transition: opacity 0.12s ease;
+  transition: opacity 0.12s var(--ease);
 }
 .pop-enter-active .select-list,
 .pop-enter-active .menu {
   transition:
-    transform 0.14s cubic-bezier(0.2, 0.7, 0.2, 1),
-    opacity 0.12s ease;
+    transform 0.14s var(--ease),
+    opacity 0.12s var(--ease);
 }
 .pop-leave-active {
-  transition: opacity 0.1s ease;
+  transition: opacity 0.1s var(--ease);
 }
 .pop-enter-from,
 .pop-leave-to {

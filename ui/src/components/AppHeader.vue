@@ -14,6 +14,13 @@ const linkPlaceholder = computed(() => {
   return !store.input.trim() && clipboard ? clipboard : t("Paste a video or playlist link...");
 });
 
+// Blue only while Download has nothing to start, so there is one blue
+// button at a time.
+const hasLink = computed(
+  () =>
+    (store.input.trim() !== "" || store.clipboardOffer !== "") && !store.snap?.queue.hasQueued,
+);
+
 const title = computed(() => {
   switch (store.page) {
     case "setup":
@@ -28,12 +35,12 @@ const title = computed(() => {
   }
 });
 
-// The first launch's welcome has its own title, and nowhere to go back to.
+// The first-launch welcome has its own title and no back button.
 const welcoming = computed(() => store.page === "setup" && store.snap?.setup.welcoming);
 const canGoBack = computed(() => store.page !== "download" && canOpen("download"));
 
-// A text field drops line breaks from what is pasted, which would glue
-// several links into one. They are separated by spaces instead.
+// A text field drops line breaks when pasting, which would join several
+// links into one. Replace them with spaces instead.
 function paste(event: ClipboardEvent) {
   const text = event.clipboardData?.getData("text");
   if (!text || !/[\r\n]/.test(text)) return;
@@ -48,7 +55,7 @@ function paste(event: ClipboardEvent) {
 <template>
   <header class="header">
     <div class="side">
-      <!-- Shown only where it leads somewhere, rather than greyed out. -->
+      <!-- Hidden, not disabled, when there is nowhere to go back to. -->
       <button
         v-if="canGoBack"
         class="icon-btn"
@@ -75,7 +82,9 @@ function paste(event: ClipboardEvent) {
             @paste="paste"
           />
         </label>
-        <button type="submit" class="btn"><Plus /> {{ t("Add") }}</button>
+        <button type="submit" class="btn" :class="{ 'btn-primary': hasLink }">
+          <Plus /> {{ t("Add") }}
+        </button>
       </form>
       <h1 v-else-if="!welcoming" class="title">{{ title }}</h1>
     </div>
@@ -125,9 +134,12 @@ function paste(event: ClipboardEvent) {
   padding: 0 12px;
 }
 .title {
-  font-size: 16px;
+  font-size: var(--text-l);
   font-weight: 600;
   text-align: center;
+}
+.link .btn {
+  height: 38px;
 }
 .link {
   display: flex;
@@ -140,11 +152,11 @@ function paste(event: ClipboardEvent) {
   flex: 1;
   gap: 10px;
   min-width: 0;
-  height: 36px;
+  height: 38px;
   padding: 0 12px;
   border: 1px solid var(--control-border);
-  border-radius: var(--radius-s);
-  background: var(--surface-2);
+  border-radius: var(--radius-m);
+  background: var(--inset);
   cursor: text;
   transition:
     border-color 0.15s var(--ease),

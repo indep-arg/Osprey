@@ -1,5 +1,5 @@
-// How sizes, speeds and times are written. Numbers only: the words around
-// them are translated where they are shown.
+// Formatting for sizes, speeds and times. Numbers only; the words around
+// them are translated where they are used.
 
 const megabytes = (bytes: number) => (bytes / 1_000_000).toFixed(1);
 

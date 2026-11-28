@@ -1,5 +1,5 @@
 //! The app without its window: the three screens' state, what each action
-//! does to it, and the picture of it the window draws ([`view`]).
+//! does to it, and the snapshot the window renders ([`view`]).
 //!
 //! The window sends [`Message`]s and reads [`App::snapshot`]. Nothing here
 //! blocks: slow work comes back as a [`Task`] for the caller to run.
@@ -26,7 +26,7 @@ pub enum Message {
     Queue(queue::Message),
     /// From the "yt-dlp is old" notice: check the tools for updates.
     CheckForUpdates,
-    /// The version of a newer Osprey release, if the daily look found one.
+    /// The version of a newer Osprey release, if the daily check found one.
     AppUpdate(Option<String>),
     /// The new-version notice was closed for this session.
     DismissAppUpdate,
@@ -39,7 +39,7 @@ pub struct App {
     /// Every tool's file was there when the app opened, so it opened on
     /// the Download screen.
     tools_present: bool,
-    /// The first inspection hasn't said yet whether those tools run.
+    /// The first inspection hasn't finished checking whether those tools run.
     confirming_tools: bool,
     /// Download was pressed while that inspection still ran; it starts as
     /// soon as the tools are known to work.
@@ -52,7 +52,7 @@ impl App {
     /// The app as it opens in `paths`, with the settings saved there, and
     /// the work that start-up leaves running: the first look at the tools,
     /// the lookups of the links restored from the last session, and the
-    /// daily look for a newer release.
+    /// daily check for a newer release.
     pub fn boot(paths: Paths, saved: Settings) -> (App, Task<Message>) {
         // With every tool in bin/, open on Download rather than showing Setup
         // for the half second the first inspection takes.

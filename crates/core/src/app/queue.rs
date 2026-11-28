@@ -209,9 +209,9 @@ impl Queue {
         self.problem = None;
     }
 
-    /// The system couldn't open a file, a folder or a link. Said next to
-    /// the buttons, since the log is usually folded away; the system's own
-    /// words go to the log.
+    /// The system couldn't open a file, a folder or a link. Shown next to
+    /// the buttons, since the log is usually hidden; the system's own
+    /// message goes to the log.
     pub fn open_failed(&mut self, error: &str) {
         self.log((Level::Warn, tr!("Could not open it: {e}", e = error)));
         self.problem = Some(tr!(
@@ -872,7 +872,7 @@ mod tests {
     }
 
     /// "Open folder" with no app to open folders did nothing visible: the
-    /// reason was only in the log, which is usually folded away.
+    /// reason was only in the log, which is usually hidden.
     #[test]
     fn what_could_not_be_opened_is_said_next_to_the_buttons() {
         let dir = tempdir();

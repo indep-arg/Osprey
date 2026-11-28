@@ -55,8 +55,8 @@ impl Shared {
     }
 }
 
-/// Applies `message` and runs whatever work that leaves, whose own
-/// messages come back through here.
+/// Applies `message` and runs any work it produces. That work's messages
+/// come back through here.
 pub fn dispatch(shared: &Arc<Shared>, message: Message) {
     let task = shared.app().update(message);
     shared.touch();
@@ -152,7 +152,7 @@ fn start(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let paths = match Paths::for_current_exe() {
         Ok(paths) => paths,
         Err(e) => {
-            // Nowhere to keep anything: say so and leave.
+            // No data folder available: report it and exit.
             app.dialog()
                 .message(app::folder_not_found(&e.to_string()))
                 .title("Osprey")
@@ -216,16 +216,16 @@ fn main() {
             if let tauri::WindowEvent::CloseRequested { .. } = event
                 && let Some(shared) = window.try_state::<Arc<Shared>>()
             {
-                // Closing takes a tenth of a second. Should anything below,
-                // or the webview going away after it, ever get stuck, the
-                // app still leaves rather than linger with no window. Started
-                // first so that it covers the saving too.
+                // Closing normally takes about 100ms. If anything below, or
+                // the webview shutdown after it, gets stuck, the app still
+                // exits instead of staying open with no window. Started first
+                // so it also covers the saving.
                 std::thread::spawn(|| {
                     std::thread::sleep(EXIT_DEADLINE);
                     std::process::exit(0);
                 });
-                // The window opens next time as it is closed now, and a
-                // running download is stopped rather than left behind.
+                // Save the window's size and place for next launch, and stop
+                // any running download instead of leaving it behind.
                 window::remember(window, &shared.paths);
                 shared.app().shutdown();
             }

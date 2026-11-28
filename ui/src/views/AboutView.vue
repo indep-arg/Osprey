@@ -10,7 +10,7 @@ import logo from "../assets/logo.svg";
 
 defineProps<{ snap: Snapshot }>();
 
-// Said here when no browser opened the page, with its address to copy.
+// Shown when no browser opened the link, with the address to copy.
 const linkProblem = ref<string | null>(null);
 async function open(which: "website" | "report") {
   linkProblem.value = await api.openLink(which);
@@ -52,11 +52,11 @@ async function open(which: "website" | "report") {
   text-align: center;
 }
 .logo {
-  width: 104px;
-  height: 104px;
+  width: 88px;
+  height: 88px;
 }
 h1 {
-  font-size: 30px;
+  font-size: var(--text-3xl);
   font-weight: 700;
   letter-spacing: -0.02em;
 }

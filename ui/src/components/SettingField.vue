@@ -1,7 +1,6 @@
 <script setup lang="ts">
-// A setting that is typed. What is typed is saved a moment after the last
-// key, and at once when the field is left or Enter is pressed; while the
-// field has the focus, nothing from the app overwrites it.
+// A text setting. It saves 600ms after the last key press, or right away
+// on blur or Enter. While focused, updates from the app don't overwrite it.
 import { onBeforeUnmount, ref, watch } from "vue";
 import { api } from "../lib/api";
 import { setting } from "../lib/store";
@@ -15,7 +14,7 @@ const props = defineProps<{
   mono?: boolean;
 }>();
 
-// The one value the app never sends back: a secret starts empty.
+// The app never sends secrets back, so a secret field starts empty.
 const value = ref(props.secret ? "" : setting(props.name));
 const focused = ref(false);
 let saved = value.value;

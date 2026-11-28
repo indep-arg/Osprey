@@ -1,6 +1,6 @@
-// The app behind the window: what it tells the page (the types mirror
-// crates/core/src/app/view.rs) and what the page can ask of it (the
-// commands of crates/desktop/src/commands.rs).
+// Types and commands shared with the Rust side. The types mirror
+// crates/core/src/app/view.rs; the commands are in
+// crates/desktop/src/commands.rs.
 
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
@@ -131,7 +131,7 @@ export interface LogLine {
   text: string;
 }
 
-/** Debug builds only: how to open (see dev_hints in commands.rs). */
+/** Debug builds only: what to show at start (see dev_hints in commands.rs). */
 export interface DevHints {
   page: string | null;
   menu: boolean;

@@ -87,7 +87,7 @@ pub enum Wanted {
     VideoOnly {
         cap: Option<u32>,
     },
-    /// A format string of the user's own: nobody can tell.
+    /// A custom format string: the size can't be estimated.
     Custom,
 }
 
@@ -417,11 +417,12 @@ impl Drop for Slot {
 pub fn fetch(paths: &Paths, url: &str, lookup: &Lookup) -> Result<Metadata, String> {
     let _slot = Slot::acquire();
     let tool = paths.tool("yt-dlp");
+    let tools = paths.engine_tools();
     // Same JS runtime the real download uses: without it, sites that throw
     // JavaScript challenges at extractors (YouTube chief among them) can
     // fail or hang here even though the download itself works fine.
     let mut js_runtime = std::ffi::OsString::from("deno:");
-    js_runtime.push(paths.tool("deno"));
+    js_runtime.push(&tools.deno);
     let mut command = process::command(&tool);
     command
         .args([
@@ -435,7 +436,11 @@ pub fn fetch(paths: &Paths, url: &str, lookup: &Lookup) -> Result<Metadata, Stri
             "1",
         ])
         .arg("--js-runtimes")
-        .arg(js_runtime);
+        .arg(js_runtime)
+        // Without FFmpeg yt-dlp can't merge video and audio, so its own pick
+        // (whose size the card shows) falls back to a single low-quality file.
+        .arg("--ffmpeg-location")
+        .arg(&tools.ffmpeg);
     if let Some(browser) = &lookup.cookies {
         command.args(["--cookies-from-browser", browser]);
     }
@@ -786,7 +791,9 @@ mod tests {
     }
 
     /// The lookup treats the link the way its download will: same cookies,
-    /// same single-video choice.
+    /// same single-video choice, same FFmpeg.
+    /// Without FFmpeg, yt-dlp's own pick for a YouTube video was a 360p
+    /// single file, and the card showed ~28.5 MB for a 712 MB 4K download.
     #[test]
     fn the_lookup_asks_what_the_download_will_ask() {
         use std::fs;
@@ -815,6 +822,12 @@ mod tests {
         assert!(pair && args.contains(&"--no-playlist"), "{args:?}");
         // A yt-dlp.conf in the starting directory could hold --exec.
         assert!(args.contains(&"--ignore-config"), "{args:?}");
+        let ffmpeg = paths.engine_tools().ffmpeg;
+        let ffmpeg = ffmpeg.to_str().unwrap();
+        assert!(
+            args.windows(2).any(|w| w == ["--ffmpeg-location", ffmpeg]),
+            "{args:?}"
+        );
         assert_eq!(
             args[args.len() - 2..],
             ["--", "https://example.com/watch?v=a&list=b"]
@@ -830,8 +843,8 @@ mod tests {
     }
 
     /// A real video's `-j` output can run past the OS pipe buffer (a video
-    /// with many formats easily prints several hundred KB of JSON). Once
-    /// found the hard way: reading stdout only after the child exits lets
+    /// with many formats easily prints several hundred KB of JSON). Found
+    /// in practice: reading stdout only after the child exits lets
     /// the child block on a full pipe forever, since try_wait() alone never
     /// drains it. Regression test for that deadlock, not just a parsing check.
     /// (`process::run_captured` does the draining now.)

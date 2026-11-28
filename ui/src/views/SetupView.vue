@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The Setup screen: the tools Osprey needs (yt-dlp, FFmpeg, Deno), what
-// is installed of them, and the actions available on them. A first launch
-// sees a welcome with one progress bar instead, until everything runs.
+// is installed, and the actions available. On first launch, a welcome
+// screen with a single progress bar is shown instead until everything works.
 import { computed, ref } from "vue";
 import { Check, CircleCheck, CircleX, Copy, Download, LoaderCircle, TriangleAlert } from "@lucide/vue";
 import { api, type Component, type Snapshot } from "../lib/api";
@@ -17,7 +17,7 @@ const props = defineProps<{ snap: Snapshot }>();
 
 const setup = computed(() => props.snap.setup);
 const busy = computed(() => setup.value.job !== null);
-// yt-dlp is running: what is in bin/ must not be replaced underneath it.
+// While yt-dlp runs, the files in bin/ must not be replaced.
 const locked = computed(() => busy.value || props.snap.queue.usesTools);
 
 const whereKept = computed(() => {
@@ -48,7 +48,7 @@ const welcomeText = computed(() =>
 
 type Tone = "good" | "warn" | "bad" | "neutral";
 
-/** One line of the component list: how it is, and in which tone. */
+/** One row of the component list: its status text and color. */
 function describe(component: Component): { tone: Tone; text: string } {
   const version = component.version ?? "";
   const bundled = setup.value.bundled;
@@ -145,7 +145,7 @@ const welcomeStep = computed(() =>
   }),
 );
 
-// Copying the diagnostics answers for a moment, like copying a link.
+// Show a check mark for a moment after copying, as with links.
 const copied = ref(false);
 async function copyDiagnostics() {
   await api.setup("diagnostics");
@@ -155,8 +155,8 @@ async function copyDiagnostics() {
 </script>
 
 <template>
-  <!-- What a first launch sees: what the app needs and why, one bar for
-       the whole install, and what went wrong if it did. -->
+  <!-- First launch: what the app needs, one progress bar for the whole
+       install, and the error if it failed. -->
   <div v-if="setup.welcoming" class="welcome page">
     <img class="logo" :src="logo" alt="" draggable="false" />
     <h1>{{ t("Welcome to Osprey") }}</h1>
@@ -170,7 +170,7 @@ async function copyDiagnostics() {
             {{ amount(setup.transfer.received, setup.transfer.total) }}
           </span>
         </div>
-        <ProgressBar :value="setup.welcomeFraction" />
+        <ProgressBar :value="setup.welcomeFraction" :label="welcomeStep" />
       </template>
       <p v-else-if="setup.job" class="caption muted">{{ t("Getting ready...") }}</p>
       <template v-else>
@@ -192,7 +192,7 @@ async function copyDiagnostics() {
   <div v-else class="setup page">
     <div class="intro">
       <p class="muted">{{ whereKept }}</p>
-      <!-- Opened from the first launch's welcome: the way back to it. -->
+      <!-- When opened from the welcome screen, a way back to it. -->
       <button v-if="setup.firstLaunch" class="btn btn-ghost btn-small" @click="api.setup('details')">
         {{ t("Hide details") }}
       </button>
@@ -236,7 +236,7 @@ async function copyDiagnostics() {
       </div>
     </section>
 
-    <!-- None for tools that came with the package, only what is going on. -->
+    <!-- Bundled tools have no actions; only show what is in progress. -->
     <div v-if="setup.bundled" class="actions">
       <span v-if="busy" class="muted busy"><LoaderCircle class="spin" /> {{ busyText }}</span>
     </div>
@@ -249,8 +249,8 @@ async function copyDiagnostics() {
         {{ t("Reinstall") }}
       </button>
     </div>
-    <!-- Longer labels (Spanish, say) go on to a second line rather than
-         squeezing each other. -->
+    <!-- Long labels (in Spanish, for example) wrap to a second line instead
+         of squeezing. -->
     <div v-else class="actions">
       <button
         v-if="setup.needsInstall"
@@ -291,13 +291,14 @@ async function copyDiagnostics() {
         </span>
       </div>
       <ProgressBar
+        :label="setup.transfer.file"
         :value="fraction(setup.transfer.received, setup.transfer.total)"
         :unknown="!setup.transfer.total"
       />
     </div>
 
-    <!-- Copying the diagnostics changes nothing and works at any time, so
-         it sits with the activity rather than among the actions. -->
+    <!-- Copying diagnostics is always available and changes nothing, so it
+         sits with the activity log, not the actions. -->
     <section class="activity">
       <div class="activity-title">
         <h2 class="section-title">{{ t("Activity") }}</h2>
@@ -328,11 +329,11 @@ async function copyDiagnostics() {
   text-align: center;
 }
 .logo {
-  width: 104px;
-  height: 104px;
+  width: 88px;
+  height: 88px;
 }
 .welcome h1 {
-  font-size: 26px;
+  font-size: var(--text-3xl);
   font-weight: 700;
   letter-spacing: -0.015em;
 }

@@ -38,7 +38,7 @@ pub fn verify(data: &[u8], signature: &[u8], signer: &SignedBy) -> Result<(), Er
 }
 
 /// The compiled-in key, after checking it is the one its fingerprint names:
-/// a swapped key file must not quietly become the new authority.
+/// a swapped key file must not be trusted without anyone noticing.
 fn trusted_key(signer: &SignedBy) -> Result<SignedPublicKey, Error> {
     let (key, _) = SignedPublicKey::from_armor_single(Cursor::new(signer.key))
         .map_err(|e| refused(tr!("the signing key can't be read ({e})", e)))?;
