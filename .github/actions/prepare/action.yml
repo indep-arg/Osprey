@@ -49,7 +49,10 @@ runs:
         if [ "$INTERFACE" = build ]; then npm run build; fi
 
     # The key covers Cargo.lock and the toolchain, so an update rebuilds
-    # from scratch.
+    # from scratch. Only main saves it: pull requests read main's, and a
+    # copy per branch would fill the repository's 10 GB of cache space.
     - name: Cache
       if: inputs.cache == 'true'
       uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      with:
+        save-if: ${{ github.ref == 'refs/heads/main' }}

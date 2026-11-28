@@ -11,22 +11,30 @@ updates:
         patterns: ["*"]
 
   # The Rust dependencies. Compatible updates arrive grouped in one pull
-  # request a month; a new major version gets one of its own, since it can
-  # need code changes. Security updates are sent as soon as an advisory
-  # appears, whatever the schedule.
+  # request a week; a new major version gets one of its own, since it can
+  # need code changes. A version is only offered once it has been out for
+  # a week (a month for a major one), so a release that gets pulled never
+  # reaches us. Security updates skip that wait and are sent as soon as an
+  # advisory appears, if they are turned on in the repository settings.
   - package-ecosystem: cargo
     directory: /
     schedule:
-      interval: monthly
+      interval: weekly
+    cooldown:
+      default-days: 7
+      semver-major-days: 30
     groups:
       cargo:
         update-types: ["minor", "patch"]
 
-  # The interface's dependencies (ui/), grouped the same way.
+  # The interface's dependencies (ui/), on the same schedule.
   - package-ecosystem: npm
     directory: /
     schedule:
-      interval: monthly
+      interval: weekly
+    cooldown:
+      default-days: 7
+      semver-major-days: 30
     groups:
       npm:
         update-types: ["minor", "patch"]
