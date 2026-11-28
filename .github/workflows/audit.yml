@@ -26,7 +26,8 @@ jobs:
 
       # Kept between runs: cargo install then only rebuilds it when a newer
       # version is out, instead of compiling it from scratch every time.
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      # Every run reads it; only main saves it, like the Rust cache.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cargo/bin/cargo-audit
@@ -35,12 +36,24 @@ jobs:
           key: cargo-audit-${{ runner.os }}-${{ github.run_id }}
           restore-keys: cargo-audit-${{ runner.os }}-
 
-      # From crates.io rather than a third-party action. What doesn't apply
-      # here is listed, with the reason, in .cargo/audit.toml.
+      # From crates.io rather than a third-party action.
+      - name: Install cargo-audit
+        run: cargo install cargo-audit --locked
+
+      # Saved before the audit, so a run that finds an advisory keeps it too.
+      - if: github.ref == 'refs/heads/main'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/bin/cargo-audit
+            ~/.cargo/.crates.toml
+            ~/.cargo/.crates2.json
+          key: cargo-audit-${{ runner.os }}-${{ github.run_id }}
+
+      # What doesn't apply here is listed, with the reason, in
+      # .cargo/audit.toml.
       - name: cargo audit
-        run: |
-          cargo install cargo-audit --locked
-          cargo audit
+        run: cargo audit
 
   # Only what ends up in the window: the build tools never ship.
   npm:
