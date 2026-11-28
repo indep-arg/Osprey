@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The Download screen: the queue, how far it is, and its activity log.
-import { computed, ref } from "vue";
+import { computed, ref, type ComponentPublicInstance } from "vue";
 import {
   Download,
   FolderOpen,
@@ -21,6 +21,15 @@ const props = defineProps<{ snap: Snapshot }>();
 
 // The activity log is hidden until the user opens it.
 const showLog = ref(false);
+
+// The list scrolls in the page's right padding. Its scrollbar is 10px wide
+// in WebView2 but floats over the content in WebKitGTK, so the lane is sized
+// from the real width to keep the list lined up with the footer.
+function fitLane(el: Element | ComponentPublicInstance | null) {
+  if (!(el instanceof HTMLElement)) return;
+  const scrollbar = el.offsetWidth - el.clientWidth;
+  el.style.marginRight = `${-(scrollbar + 4)}px`;
+}
 
 const queue = computed(() => props.snap.queue);
 const total = computed(() => queue.value.items.length);
@@ -122,7 +131,7 @@ const canUpdateTools = computed(() => !queue.value.usesTools && props.snap.setup
         }}
       </p>
     </div>
-    <div v-else class="list-scroll">
+    <div v-else :ref="fitLane" class="list-scroll">
       <TransitionGroup name="list" tag="div" class="list" :class="{ compact }">
         <QueueCard v-for="item in queue.items" :key="item.id" :item="item" :compact="compact" />
       </TransitionGroup>
@@ -215,8 +224,8 @@ const canUpdateTools = computed(() => !queue.value.usesTools && props.snap.setup
   min-height: 0;
   margin-right: -14px;
   padding-right: 4px;
-  overflow-y: auto;
-  scrollbar-gutter: stable;
+  /* Always there, so the scrollbar's width doesn't change (see fitLane). */
+  overflow-y: scroll;
 }
 .list {
   position: relative;
