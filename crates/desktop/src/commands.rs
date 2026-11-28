@@ -26,8 +26,8 @@ pub fn snapshot(shared: Held<'_>) -> Snapshot {
     shared.app().snapshot()
 }
 
-/// What only changes with the language: asked for at start and again
-/// after choosing another one.
+/// Data that only changes with the language. The page asks for it at start
+/// and after a language change.
 #[tauri::command(async)]
 pub fn fixed(shared: Held<'_>) -> Fixed {
     shared.app().fixed()
@@ -43,14 +43,14 @@ pub fn log_since(shared: Held<'_>, which: String, seq: u64) -> Vec<LineView> {
     }
 }
 
-/// The page has drawn itself: the window can be shown.
+/// The page has drawn its first frame, so the window can be shown.
 #[tauri::command(async)]
 pub fn window_ready(app: AppHandle) {
     window::reveal(&app);
 }
 
-/// Debug builds only: how to open, so a screen can be looked at (or
-/// captured) without clicking through to it.
+/// Debug builds only: what to show at start, so a screen can be checked
+/// (or captured) without clicking through to it.
 /// `OSPREY_DEV_PAGE=setup|download|settings|about` opens on that screen,
 /// `OSPREY_DEV_MENU=1` with the header bar's menu open, and
 /// `OSPREY_DEV_ADVANCED=1` with the advanced settings unfolded.
@@ -73,7 +73,8 @@ pub fn dev_hints() -> DevHints {
     }
 }
 
-/// What the link field should hold after an Add, and why if not empty.
+/// What the link field should contain after Add, and the reason if it
+/// isn't empty.
 #[derive(Serialize)]
 pub struct LinkField {
     input: String,
@@ -92,8 +93,8 @@ pub fn add_links(shared: Held<'_>, input: String) -> LinkField {
     }
 }
 
-/// The window got the focus with `input` in the link field: a link copied
-/// meanwhile is offered when the field is empty. Returns what to put in it.
+/// Called when the window gets focus. If the link field is empty, offers a
+/// link copied in the meantime. Returns what to show in the field.
 #[tauri::command(async)]
 pub fn offer_clipboard(
     app: AppHandle,
@@ -319,8 +320,8 @@ pub fn open_link(
         let note = {
             let mut core = shared.app();
             let note = core.link_failed(url, &e.to_string());
-            // "What's new" is on the Download screen, which says it next to
-            // its buttons; About shows what it gets back.
+            // "What's new" is on the Download screen, which shows the message
+            // next to its buttons; About shows the returned text.
             if which == "releases" {
                 core.queue.set_problem(note.clone());
             }
