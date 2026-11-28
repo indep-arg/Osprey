@@ -28,6 +28,8 @@ All notable changes to Osprey are listed here, newest first. The format follows 
 
 ### Fixed
 
+- A queued video's size was far too small for most YouTube videos (~28 MB for a 700 MB 4K download): the lookup didn't tell yt-dlp where FFmpeg is, so it sized a low-quality single file instead.
+- On Linux the queue stuck out past the buttons below it when it didn't fill the window.
 - Stopping a download while it was being converted (to MP3, for example) left a cut-off file under the final name, which the next try then took for finished. It is now removed, and the next try converts again.
 - A failed or stopped download no longer leaves its thumbnail behind in the folder.
 - A queue where downloads failed said "All done." with a full bar. It now says how many failed.
