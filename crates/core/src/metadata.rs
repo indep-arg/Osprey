@@ -87,7 +87,7 @@ pub enum Wanted {
     VideoOnly {
         cap: Option<u32>,
     },
-    /// A format string of the user's own: nobody can tell.
+    /// A custom format string: the size can't be estimated.
     Custom,
 }
 
@@ -830,8 +830,8 @@ mod tests {
     }
 
     /// A real video's `-j` output can run past the OS pipe buffer (a video
-    /// with many formats easily prints several hundred KB of JSON). Once
-    /// found the hard way: reading stdout only after the child exits lets
+    /// with many formats easily prints several hundred KB of JSON). Found
+    /// in practice: reading stdout only after the child exits lets
     /// the child block on a full pipe forever, since try_wait() alone never
     /// drains it. Regression test for that deadlock, not just a parsing check.
     /// (`process::run_captured` does the draining now.)

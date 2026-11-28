@@ -980,7 +980,7 @@ mod tests {
             let events = collect_cancelling_on(&paths, &cancel, Some("started"));
             assert_eq!(events.last(), Some(&Event::Finished(Finish::Cancelled)));
             let pid = fs::read_to_string(&pid_file).unwrap().trim().to_string();
-            // Give the system a moment to finish it off.
+            // Give the system a moment to end the process.
             let mut still_running = true;
             for _ in 0..20 {
                 still_running = alive(&pid);

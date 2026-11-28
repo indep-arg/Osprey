@@ -65,8 +65,8 @@ pub fn kill_tree(child: &mut Child) {
     let _ = child.kill();
 }
 
-/// What a finished tool printed. Not UTF-8 is replaced, not an error: one
-/// odd byte in a path must not cost the whole answer.
+/// What a finished tool printed. Invalid UTF-8 is replaced, not an error:
+/// one bad byte in a path must not lose the whole output.
 #[derive(Debug)]
 pub struct Output {
     pub status: ExitStatus,

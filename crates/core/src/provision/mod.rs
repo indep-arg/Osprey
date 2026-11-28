@@ -214,7 +214,7 @@ impl Paths {
 
 /// Drops the `\\?\` that Windows' `canonicalize` puts in front of a path.
 ///
-/// It is a valid path for Rust, but it travels badly: it ends up in
+/// It is a valid path for Rust, but it causes problems: it ends up in
 /// `--ffmpeg-location`, in `-P` and in the log, where it confuses both
 /// yt-dlp's own path handling and the person reading. Nothing on Linux
 /// starts with it, so this needs no `cfg`.
@@ -320,8 +320,8 @@ pub fn inspect(component: Component, paths: &Paths) -> Status {
     let main = paths.tool(component.binaries()[0]);
     // Starting each tool costs time on every launch (seconds for yt-dlp on
     // Windows, which unpacks itself each run), and downloads wait for it.
-    // A file that hasn't changed since it last answered is taken at its
-    // word; one that changed is asked again.
+    // A file that hasn't changed since its last successful check is
+    // trusted; a changed file is checked again.
     let key = inspected_key(component);
     let fingerprint = fingerprint(&main);
     if let (Some(fingerprint), Some(saved)) = (&fingerprint, read_state(paths, &key))
@@ -789,9 +789,9 @@ mod tests {
         fs::remove_dir_all(dir).unwrap();
     }
 
-    /// A tool that answered once isn't started again on the next launch
-    /// while its file stays the same; a replaced file is asked again, and
-    /// one that doesn't run is never remembered as installed.
+    /// A tool that ran once isn't started again on the next launch while
+    /// its file stays the same; a replaced file is checked again, and one
+    /// that doesn't run is never remembered as installed.
     #[cfg(unix)]
     #[test]
     fn an_unchanged_tool_is_not_started_again() {
@@ -828,13 +828,13 @@ mod tests {
         assert_eq!(inspect(Component::Deno, &paths), installed("2.9.6"));
         assert_eq!(started(), 1, "the second look used what the first found");
 
-        // A different file (an update): asked again.
+        // A different file (an update): checked again.
         std::thread::sleep(std::time::Duration::from_millis(20));
         write_tool("2.10.0");
         assert_eq!(inspect(Component::Deno, &paths), installed("2.10.0"));
         assert_eq!(started(), 2);
 
-        // A file that doesn't answer is checked every time.
+        // A file that doesn't run is checked every time.
         std::thread::sleep(std::time::Duration::from_millis(20));
         fs::write(&tool, "#!/bin/sh\nexit 1\n").unwrap();
         assert_eq!(inspect(Component::Deno, &paths), Status::Broken);

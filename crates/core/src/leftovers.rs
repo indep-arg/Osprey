@@ -42,8 +42,8 @@ pub struct Leftovers {
     /// Being written by a postprocessor that hadn't said it finished, with
     /// that postprocessor's name.
     unfinished: Vec<(String, PathBuf)>,
-    /// A postprocessor's file that never said it finished, from a video
-    /// yt-dlp went on from anyway: to the next video, or (with
+    /// A postprocessor's file that was never reported finished, left when
+    /// yt-dlp moved on anyway: to the next video, or (with
     /// `--ignore-errors`) to moving the source into place.
     abandoned: Vec<PathBuf>,
     thumbnails: Vec<PathBuf>,
@@ -466,7 +466,7 @@ mod tests {
             thumbnail_written("[info] Writing video thumbnail 32 to: /d/Me [id].webp"),
             Some(PathBuf::from("/d/Me [id].webp"))
         );
-        // A playlist's own thumbnail is nothing anybody embeds: it stays.
+        // A playlist's own thumbnail is never embedded, so it is kept.
         assert_eq!(
             thumbnail_written("[info] Writing playlist thumbnail original to: /d/List.jpg"),
             None

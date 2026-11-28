@@ -1,11 +1,11 @@
-//! The picture of the app the window draws: plain data, as JSON.
+//! What the window renders: plain data, sent as JSON.
 //!
 //! [`Snapshot`] is everything that changes while the app runs and is sent
 //! whenever it does; [`Fixed`] is what only changes with the language. The
 //! activity logs are left out of both and asked for line by line
 //! ([`lines_since`]), since a log can be two thousand lines long.
 //!
-//! Choices travel as the keys the settings file uses (`video`, `1080`,
+//! Choices are sent as the keys the settings file uses (`video`, `1080`,
 //! `nightly`), states as lower case words. Texts that depend on a state are
 //! worded by the window; the ones that come from here (a failure's reason,
 //! a setting's problem) are already in the interface's language.
@@ -26,12 +26,12 @@ use crate::provision::{Channel, Status, UpdateCheck};
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Snapshot {
-    /// A newer Osprey, when the daily look found one.
+    /// A newer Osprey, when the daily check found one.
     pub app_update: Option<String>,
     pub can_download: bool,
     /// Every tool's file was there when the app opened.
     pub tools_present: bool,
-    /// The first inspection hasn't said yet whether those tools run.
+    /// The first inspection hasn't finished checking whether those tools run.
     pub confirming_tools: bool,
     pub queue: QueueView,
     pub setup: SetupView,

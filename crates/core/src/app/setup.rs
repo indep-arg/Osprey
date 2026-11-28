@@ -329,7 +329,7 @@ impl Setup {
                 let first_inspection = self.job == Some(Job::Inspecting);
                 self.job = None;
                 self.transfer = None;
-                // Once everything runs there is nothing left to welcome to;
+                // Once everything runs the welcome is no longer needed;
                 // a later visit shows the full screen.
                 if self.ready() {
                     self.welcome = false;

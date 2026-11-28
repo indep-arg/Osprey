@@ -76,7 +76,7 @@ impl SettingsPage {
             // Shows the interface in the other language at once.
             crate::i18n::apply(&self.settings.language);
         }
-        // Cheap, and it keeps the history count honest after the switch or
+        // Cheap, and it keeps the history count correct after the switch or
         // the file's name changes.
         self.refresh_history();
         self.save()
@@ -123,8 +123,8 @@ impl SettingsPage {
             .flatten();
     }
 
-    /// Throws the history away, and says how much went. The window asks
-    /// first.
+    /// Deletes the history and returns how many entries were removed. The
+    /// window asks for confirmation first.
     pub fn clear_history(&mut self) -> Note {
         let entries = self.settings.history_count(&self.paths).unwrap_or(0);
         let path = self.settings.archive_path(&self.paths);

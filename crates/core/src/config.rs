@@ -2055,7 +2055,7 @@ youtube b
     fn a_value_with_a_line_break_cannot_rewrite_other_settings() {
         let dir = tempdir();
         let paths = Paths::new(dir.clone());
-        // `theme` is written before `custom_template`, so a smuggled line
+        // `theme` is written before `custom_template`, so an injected line
         // would win over the real one.
         let settings = Settings {
             custom_template: "%(id)s\ntheme=light.%(ext)s".into(),
@@ -2082,7 +2082,7 @@ youtube b
                 .as_deref(),
             Some("firefox:work")
         );
-        // And it survives a save.
+        // It is still there after saving.
         let dir = tempdir();
         let p = Paths::new(dir.clone());
         settings.save(&p).unwrap();

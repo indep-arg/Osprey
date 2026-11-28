@@ -38,9 +38,9 @@ pub(crate) fn tls() -> ureq::tls::TlsConfig {
         .build()
 }
 
-/// The connection could be made but its certificate wasn't trusted, which
-/// "check your internet connection" would only send the user looking in
-/// the wrong place for.
+/// The connection worked but its certificate wasn't trusted. Saying
+/// "check your internet connection" would send the user to the wrong
+/// place.
 pub fn is_certificate_error(error: &str) -> bool {
     let error = error.to_ascii_lowercase();
     error.contains("certificate") || error.contains("unknownissuer")
