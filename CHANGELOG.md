@@ -10,6 +10,7 @@ All notable changes to Osprey are listed here, newest first. The format follows 
 
 ### Changed
 
+- A cleaner app icon: the bar under the bird is gone, and the colors run from teal to blue so the bird stands out, also at small sizes.
 - A new, calmer look that fits in better on Windows and Linux: colors taken from the logo, flat buttons, and corners like the system's own instead of rounded pills.
 - The queue is now a single list with one row per link. With five or more links the rows get smaller, so more fit on the screen.
 - A link that is downloading fills its row from left to right as it progresses.
