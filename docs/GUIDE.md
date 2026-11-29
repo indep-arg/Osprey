@@ -4,7 +4,6 @@ Everything the [README](../README.md) leaves out. If you just want to download a
 
 - [Features](#features)
 - [Installing](#installing)
-- [The Flatpak](#the-flatpak)
 - [First launch](#first-launch)
 - [Downloading](#downloading)
 - [SponsorBlock](#sponsorblock)
@@ -24,7 +23,7 @@ The name is the bird's: an osprey dives for what it wants and carries it home.
 - **Subtitles, thumbnails, metadata, chapters**: embed what you want, skip what you don't.
 - **SponsorBlock**: mark sponsor segments as chapters, or cut them out of the file.
 - **Playlists**: the whole thing, one video from it, or a range.
-- **Signed-in downloads**: videos that need an account (age restricted, members only) can use your browser's cookies (not in the Flatpak).
+- **Signed-in downloads**: videos that need an account (age restricted, members only) can use your browser's cookies.
 - **Download history**: skip what you've already downloaded, stop as soon as something already in the history shows up, or just keep a plain download count.
 - **Light and dark themes**, following your system by default.
 
@@ -43,30 +42,13 @@ In a folder it can't write to (`Program Files`, or installed through a package m
 
 The Linux build needs glibc 2.39 or newer (Ubuntu 24.04, Debian 13, Fedora 40 or later) and WebKitGTK 4.1, which draws the window: it comes with GNOME, and elsewhere it is the package `libwebkit2gtk-4.1-0` (Debian, Ubuntu), `webkit2gtk4.1` (Fedora) or `webkit2gtk-4.1` (Arch). On Windows the window is drawn by WebView2, part of Windows 11 and of an up-to-date Windows 10.
 
-## The Flatpak
-
-A Flatpak for Flathub is on its way. How it differs from the portable build:
-
-| | Portable (`.tar.gz`) | Flatpak |
-|---|---|---|
-| Runs on | x86_64 distributions with glibc 2.39 or newer | Any x86_64 distribution with Flatpak, old or new |
-| yt-dlp, FFmpeg, Deno | Downloaded by the app on first launch, into `bin/` next to it | Inside the package |
-| yt-dlp channel | Nightly, as yt-dlp recommends | Stable releases, which Flathub packages |
-| FFmpeg | FFmpeg-Builds (BtbN) | The one in the GNOME runtime |
-| Updates | Setup, "Check for updates", from inside the app | With the package: your software center, or `flatpak update` |
-| Settings, history, queue | Next to the app | `~/.var/app/io.github.indep_arg.Osprey/data/Osprey` |
-| Saves to | `downloads` next to the app | Your Downloads folder |
-| Browser cookies (signing in) | Yes | Not yet: the sandbox can't read the browsers' folders |
-
-In the Flatpak the ☰ menu has **Components** instead of "Setup and updates", showing the tools' versions. Stable yt-dlp releases can be months apart, so the "yt-dlp is old" reminder waits 90 days instead of two weeks. If a site stops working before that, the portable build gets the fix first.
-
 ## First launch
 
-The first time, Osprey welcomes you and installs yt-dlp, FFmpeg and Deno by itself (a few hundred MB, depending on your system), with one progress bar for the whole install; "Show details" opens the full Setup screen with every step. Then it moves on to the Download screen. If the install fails (no internet, say), it says why, and "Try again" picks up from there. The Flatpak skips this step.
+The first time, Osprey welcomes you and installs yt-dlp, FFmpeg and Deno by itself (a few hundred MB, depending on your system), with one progress bar for the whole install; "Show details" opens the full Setup screen with every step. Then it moves on to the Download screen. If the install fails (no internet, say), it says why, and "Try again" picks up from there.
 
 To check for updates later, use ☰, **Setup and updates**; only what's out of date is downloaded again. When yt-dlp is more than two weeks old the Download screen reminds you, since an old yt-dlp is the usual reason a site stops working.
 
-When a new version of Osprey itself is out, the Download screen says so, with a button to its release page. To know, the app looks at that page on GitHub once a day when it starts; nothing about you or your downloads is sent, and nothing is installed by itself. Settings, "Updates" turns it off. The Flatpak doesn't look: Flathub updates it.
+When a new version of Osprey itself is out, the Download screen says so, with a button to its release page. To know, the app looks at that page on GitHub once a day when it starts; nothing about you or your downloads is sent, and nothing is installed by itself. Settings, "Updates" turns it off.
 
 The same Setup screen chooses which yt-dlp builds to use. **Nightly**, the default and what yt-dlp recommends, gets fixes for sites that changed within a day. **Stable** releases are tested for longer but come weeks apart, so with them the reminder waits 45 days. Switching replaces the installed yt-dlp right away, with the same signature check as always.
 
@@ -118,9 +100,9 @@ If the SponsorBlock server can't be reached, yt-dlp fails the download instead o
 - **A component shows "Installed but not responding"**: it downloaded but won't run (a corrupted download, or the wrong build for your machine). Use "Install missing components" again to replace it.
 - **A download just fails**:
   1. Read its row. For the common problems (a site that wants you signed in or checks you're not a bot, a region lock, too many requests, a removed video, a full disk) it says what happened and what to do; yt-dlp's own message is in the activity log.
-  2. Make sure yt-dlp is up to date: ☰, "Setup and updates", "Check for updates". In the Flatpak, update Osprey itself.
+  2. Make sure yt-dlp is up to date: ☰, "Setup and updates", "Check for updates".
   3. Open Settings, "Advanced options", turn on Verbose, and read what yt-dlp actually says under "Show activity" on the Download screen.
-  4. Often it's a region lock or a site that wants a login. For a login, pick your browser in Settings, "Advanced options", "Signing in" (Firefox works best; this isn't available in the Flatpak). Chromium browsers may need to be closed first, and recent ones on Windows can't be read at all.
+  4. Often it's a region lock or a site that wants a login. For a login, pick your browser in Settings, "Advanced options", "Signing in" (Firefox works best). Chromium browsers may need to be closed first, and recent ones on Windows can't be read at all.
 - **Reporting a bug**: ☰, "Setup and updates", "Copy diagnostic information" copies the versions of Osprey and its tools, the system and how the app was installed, to paste into the report. It holds no folders, links or user names.
 - **Windows SmartScreen warns on first run**: the app isn't code signed yet. Choose "More info", then "Run anyway".
 
