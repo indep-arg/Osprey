@@ -3352,7 +3352,7 @@ dependencies = [
 
 [[package]]
 name = "osprey"
-version = "0.9.0"
+version = "0.10.0"
 dependencies = [
  "osprey-core",
  "serde",
@@ -3367,7 +3367,7 @@ dependencies = [
 
 [[package]]
 name = "osprey-core"
-version = "0.9.0"
+version = "0.10.0"
 dependencies = [
  "libc",
  "lzma-rust2",
