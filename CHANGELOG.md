@@ -2,7 +2,7 @@
 
 All notable changes to Osprey are listed here, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the version numbers follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.10.0] - 2026-11-28
 
 ### Added
 
@@ -11,7 +11,7 @@ All notable changes to Osprey are listed here, newest first. The format follows 
 ### Changed
 
 - A cleaner app icon: the bar under the bird is gone, and the colors run from teal to blue so the bird stands out, also at small sizes.
-- A new, calmer look that fits in better on Windows and Linux: colors taken from the logo, flat buttons, and corners like the system's own instead of rounded pills.
+- A new, calmer look that fits in better on Windows and Linux: a single blue accent, flat buttons, and corners like the system's own instead of rounded pills.
 - The queue is now a single list with one row per link. With five or more links the rows get smaller, so more fit on the screen.
 - A link that is downloading fills its row from left to right as it progresses.
 - Only one button is blue at a time, so the next step is easy to spot: Add while a link is waiting, and Download once something is in the queue.
@@ -172,7 +172,8 @@ MimirDLP is now Osprey, with a new interface.
 
 First release. Paste a link, choose video or audio, and download with yt-dlp. You can queue several links at once, and the queue is still there the next time you open it. Portable: extract it anywhere and run it. The first launch downloads yt-dlp, FFmpeg and Deno (around 200 MB) into a `bin` folder next to it. Available in English and Spanish.
 
-[Unreleased]: https://github.com/indep-arg/Osprey/compare/v0.8.0...HEAD
+[0.10.0]: https://github.com/indep-arg/Osprey/compare/v0.9.0...v0.10.0
+[0.9.0]: https://github.com/indep-arg/Osprey/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/indep-arg/MimirDLP/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/indep-arg/MimirDLP/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/indep-arg/MimirDLP/compare/v0.5.0...v0.6.0
