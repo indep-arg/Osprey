@@ -29,8 +29,8 @@
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 }
 
-/* Colors taken from the logo: blue for the accent, teal for success.
-   The gradient is only used in the logo itself. */
+/* App colors, independent of the logo: blue for the accent, teal for
+   success. No gradients in the interface. */
 :root,
 :root[data-theme="dark"] {
   color-scheme: dark;
