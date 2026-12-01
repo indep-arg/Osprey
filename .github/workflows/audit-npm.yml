@@ -1,0 +1,30 @@
+name: Audit npm
+
+# The interface's dependencies against the known advisories: when they
+# change, and every Monday, since a new advisory can hit a dependency that
+# didn't. The Rust ones are checked in audit.yml.
+on:
+  push:
+    branches: [main]
+    paths: [package-lock.json, .github/workflows/audit-npm.yml]
+  pull_request:
+    paths: [package-lock.json, .github/workflows/audit-npm.yml]
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # Only what ends up in the window: the build tools never ship.
+  npm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: npm audit
+        run: npm audit --omit=dev

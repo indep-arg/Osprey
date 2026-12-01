@@ -1,11 +1,15 @@
 # Settings for `cargo audit` (.github/workflows/audit.yml).
 [advisories]
-# Both come through pgp and have no fixed release. They concern timing
-# leaks while signing or decrypting with a private key; this app only
-# verifies public signatures (crates/core/src/provision/signature.rs),
-# where there is no secret to leak. Remove them once pgp ships a fixed
-# version.
+# All come through pgp, which has no release with the fixes. Remove each
+# one once it does.
 ignore = [
+    # Timing leaks while signing or decrypting with a private key. This app
+    # only verifies public signatures (crates/core/src/provision/signature.rs),
+    # where there is no secret to leak.
     "RUSTSEC-2023-0071", # rsa: Marvin attack
     "RUSTSEC-2026-0387", # crypto-bigint: timing variability
+
+    # curve25519-dalek: wrong results with AVX-512. Version 4.1.3 only uses
+    # AVX-512 when built with nightly Rust, and yt-dlp's key is RSA.
+    "RUSTSEC-2026-0620",
 ]
