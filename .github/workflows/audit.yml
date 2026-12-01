@@ -1,13 +1,14 @@
 name: Audit
 
-# The dependencies against the known advisories: when they change, and
-# every Monday, since a new advisory can hit a dependency that didn't.
+# The Rust dependencies against the known advisories: when they change, and
+# every Monday, since a new advisory can hit a dependency that didn't. The
+# interface's are checked in audit-npm.yml.
 on:
   push:
     branches: [main]
-    paths: [Cargo.lock, .cargo/audit.toml, package-lock.json]
+    paths: [Cargo.lock, .cargo/audit.toml, .github/workflows/audit.yml]
   pull_request:
-    paths: [Cargo.lock, .cargo/audit.toml, package-lock.json]
+    paths: [Cargo.lock, .cargo/audit.toml, .github/workflows/audit.yml]
   schedule:
     - cron: "0 6 * * 1"
   workflow_dispatch:
@@ -54,15 +55,3 @@ jobs:
       # .cargo/audit.toml.
       - name: cargo audit
         run: cargo audit
-
-  # Only what ends up in the window: the build tools never ship.
-  npm:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: npm audit
-        run: npm audit --omit=dev
