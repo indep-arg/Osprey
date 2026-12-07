@@ -123,16 +123,25 @@ function New-RunDir([string]$label) {
 }
 
 # Everything that descends from $rootId, with its name.
+# Windows keeps a process's parent id after the parent exits, and reuses
+# ids: a process whose parent is long gone, such as the csrss.exe and
+# winlogon.exe of a session that smss.exe started, can name an id that now
+# belongs to the app. A real child is never older than its parent, so one
+# created before it is someone else's.
 function Get-Descendants([int]$rootId) {
-    $all = @(Get-CimInstance Win32_Process -Property ProcessId, ParentProcessId, Name)
+    $all = @(Get-CimInstance Win32_Process -Property ProcessId, ParentProcessId, Name, CreationDate)
+    $root = $all | Where-Object { $_.ProcessId -eq $rootId } | Select-Object -First 1
+    if (-not $root) { return @() }
     $found = @()
-    $queue = [Collections.Generic.Queue[int]]::new()
-    $queue.Enqueue($rootId)
+    $queue = [Collections.Generic.Queue[object]]::new()
+    $queue.Enqueue($root)
     while ($queue.Count) {
         $parent = $queue.Dequeue()
-        foreach ($child in $all | Where-Object { $_.ParentProcessId -eq $parent -and $_.ProcessId -ne $parent }) {
+        foreach ($child in $all | Where-Object {
+                $_.ParentProcessId -eq $parent.ProcessId -and $_.ProcessId -ne $parent.ProcessId -and
+                $_.CreationDate -ge $parent.CreationDate }) {
             $found += $child
-            $queue.Enqueue([int]$child.ProcessId)
+            $queue.Enqueue($child)
         }
     }
     $found
