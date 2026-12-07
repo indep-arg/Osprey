@@ -21,10 +21,54 @@ jobs:
   npm:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    outputs:
+      advisories: ${{ steps.found.outputs.list }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - name: npm audit
+        id: audit
         run: npm audit --omit=dev
+
+      # The packages that failed it, for the issue below.
+      - name: List the advisories
+        id: found
+        if: failure() && steps.audit.outcome == 'failure'
+        run: |
+          {
+            echo 'list<<EOF'
+            npm audit --omit=dev --json | jq -r '.vulnerabilities | to_entries[] |
+              "- \(.key) \(.value.range) (\(.value.severity)): " +
+              (if .value.fixAvailable == false then "no fix yet" else "fix available, `npm audit fix`" end)'
+            echo EOF
+          } >> "$GITHUB_OUTPUT"
+
+  # Like the Rust audit: a Monday finding goes in an issue, one at a time.
+  report:
+    needs: npm
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open or update the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ADVISORIES: ${{ needs.npm.outputs.advisories }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title='Audit: new advisories in the npm dependencies'
+          body=$(printf '%s\n\n%s\n' \
+            "The weekly \`npm audit --omit=dev\` failed ([run]($RUN_URL)):" \
+            "${ADVISORIES:-See the run for the details.}")
+          number=$(gh issue list --state open --search "in:title \"$title\"" --json number,title \
+            --jq ".[] | select(.title == \"$title\") | .number" | head -n 1)
+          if [ -n "$number" ]; then
+            gh issue comment "$number" --body "$body"
+          else
+            gh issue create --title "$title" --body "$body"
+          fi

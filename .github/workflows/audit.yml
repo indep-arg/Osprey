@@ -20,6 +20,8 @@ jobs:
   rust:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      advisories: ${{ steps.found.outputs.list }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -54,4 +56,57 @@ jobs:
       # What doesn't apply here is listed, with the reason, in
       # .cargo/audit.toml.
       - name: cargo audit
-        run: cargo audit
+        id: audit
+        run: |
+          set -o pipefail
+          cargo audit --color never 2>&1 | tee audit.txt
+
+      # The advisories that failed it, without the allowed warnings, for
+      # the issue below.
+      - name: List the advisories
+        id: found
+        if: failure() && steps.audit.outcome == 'failure'
+        run: |
+          {
+            echo 'list<<EOF'
+            awk '/^Crate:/ { crate = $2; version = ""; warning = 0 }
+                 /^Version:/ { version = $2 }
+                 /^Warning:/ { warning = 1 }
+                 /^Title:/ { sub(/^Title: +/, ""); title = $0 }
+                 /^URL:/ { url = $2 }
+                 /^ID:/ { id = $2 }
+                 /^Solution:/ && !warning { sub(/^Solution: +/, "")
+                   print "- [" id "](" url ") " crate " " version ": " title ". " $0 }' audit.txt
+            echo EOF
+          } >> "$GITHUB_OUTPUT"
+
+  # A new advisory against a dependency that didn't change shows up on a
+  # Monday run, and a red run on main says nothing until someone opens it.
+  # It goes in an issue instead, one at a time, with what to update.
+  report:
+    needs: rust
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open or update the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ADVISORIES: ${{ needs.rust.outputs.advisories }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title='Audit: new advisories in the Rust dependencies'
+          body=$(printf '%s\n\n%s\n\n%s\n' \
+            "The weekly \`cargo audit\` failed ([run]($RUN_URL)):" \
+            "${ADVISORIES:-See the run for the details.}" \
+            'Update the crate with `cargo update -p <crate>`, or, if it does not apply here, add it to `.cargo/audit.toml` with the reason.')
+          number=$(gh issue list --state open --search "in:title \"$title\"" --json number,title \
+            --jq ".[] | select(.title == \"$title\") | .number" | head -n 1)
+          if [ -n "$number" ]; then
+            gh issue comment "$number" --body "$body"
+          else
+            gh issue create --title "$title" --body "$body"
+          fi
