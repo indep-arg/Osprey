@@ -1050,13 +1050,23 @@ pub fn default_output_dir(paths: &Paths) -> PathBuf {
         return paths.app_dir.join("downloads");
     };
     if cfg!(windows) {
-        return home.join("Downloads");
+        return windows_downloads().unwrap_or_else(|| home.join("Downloads"));
     }
     let config = std::env::var_os("XDG_CONFIG_HOME")
         .map(PathBuf::from)
         .filter(|dir| dir.is_absolute())
         .unwrap_or_else(|| home.join(".config"));
     xdg_download_dir(&config, &home).unwrap_or_else(|| home.join("Downloads"))
+}
+
+#[cfg(windows)]
+fn windows_downloads() -> Option<PathBuf> {
+    dirs::download_dir()
+}
+
+#[cfg(not(windows))]
+fn windows_downloads() -> Option<PathBuf> {
+    None
 }
 
 /// `XDG_DOWNLOAD_DIR` from `user-dirs.dirs`, which names the folder in the

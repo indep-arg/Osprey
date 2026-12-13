@@ -30,6 +30,10 @@ zip = { version = "9.8.2", default-features = false, features = ["deflate"] }
 # kill(2) on a process group, to stop yt-dlp along with what it started.
 libc = "0.2.189"
 
+[target.'cfg(windows)'.dependencies]
+# The Downloads folder where Windows has it, also after the user moves it.
+dirs = "7.0.0"
+
 [dev-dependencies]
 lzma-rust2 = { version = "0.26.0", default-features = false, features = ["std", "xz", "encoder"] }
 # tests/translations.rs reads the source to find every translatable text.

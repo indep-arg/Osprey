@@ -3261,6 +3261,7 @@ dependencies = [
 name = "osprey-core"
 version = "0.10.0"
 dependencies = [
+ "dirs",
  "libc",
  "lzma-rust2",
  "pgp",
