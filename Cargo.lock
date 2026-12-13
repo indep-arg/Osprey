@@ -3244,7 +3244,7 @@ dependencies = [
 
 [[package]]
 name = "osprey"
-version = "0.10.0"
+version = "0.10.1"
 dependencies = [
  "osprey-core",
  "serde",
@@ -3259,7 +3259,7 @@ dependencies = [
 
 [[package]]
 name = "osprey-core"
-version = "0.10.0"
+version = "0.10.1"
 dependencies = [
  "dirs",
  "libc",

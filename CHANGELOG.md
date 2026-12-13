@@ -2,11 +2,11 @@
 
 All notable changes to Osprey are listed here, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the version numbers follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.10.1] - 2026-12-13
 
 ### Added
 
-- A privacy policy, [PRIVACY.md](PRIVACY.md), with what Osprey reads, what it keeps on your computer and every connection it makes.
+- A privacy policy, [PRIVACY.md](https://github.com/indep-arg/Osprey/blob/main/PRIVACY.md), with what Osprey reads, what it keeps on your computer and every connection it makes.
 
 ### Fixed
 
@@ -187,7 +187,7 @@ MimirDLP is now Osprey, with a new interface.
 
 First release. Paste a link, choose video or audio, and download with yt-dlp. You can queue several links at once, and the queue is still there the next time you open it. Portable: extract it anywhere and run it. The first launch downloads yt-dlp, FFmpeg and Deno (around 200 MB) into a `bin` folder next to it. Available in English and Spanish.
 
-[Unreleased]: https://github.com/indep-arg/Osprey/compare/v0.10.0...HEAD
+[0.10.1]: https://github.com/indep-arg/Osprey/compare/v0.10.0...v0.10.1
 [0.10.0]: https://github.com/indep-arg/Osprey/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/indep-arg/Osprey/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/indep-arg/MimirDLP/compare/v0.7.0...v0.8.0
