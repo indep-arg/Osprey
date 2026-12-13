@@ -38,7 +38,9 @@ Grab the latest build for your platform from the [Releases page](https://github.
 
 Each comes with a `.sha256` file to check the download. Extract it anywhere and run `osprey` (`osprey.exe` on Windows). There's no installer: the folder works the same from a USB stick as from your user folder.
 
-In a folder it can't write to (`Program Files`, or installed through a package manager), it keeps its tools, settings and history in your user's data folder instead (`~/.local/share/Osprey` on Linux, `%LOCALAPPDATA%\Osprey` on Windows) and saves to your Downloads folder.
+In a folder it can't write to (`Program Files`, a system package, or `winget install --scope machine`), it keeps its tools, settings and history in your user's data folder instead (`~/.local/share/Osprey` on Linux, `%LOCALAPPDATA%\Osprey` on Windows) and saves to your Downloads folder.
+
+Installed with winget for your user (winget's default), it is a portable copy like any other: everything stays next to the app, inside `%LOCALAPPDATA%\Microsoft\WinGet\Packages\indep-arg.Osprey_Microsoft.Winget.Source_8wekyb3d8bbwe`, downloads included unless you choose another folder in Settings.
 
 The Linux build needs glibc 2.39 or newer (Ubuntu 24.04, Debian 13, Fedora 40 or later) and WebKitGTK 4.1, which draws the window: it comes with GNOME, and elsewhere it is the package `libwebkit2gtk-4.1-0` (Debian, Ubuntu), `webkit2gtk4.1` (Fedora) or `webkit2gtk-4.1` (Arch). On Windows the window is drawn by WebView2, part of Windows 11 and of an up-to-date Windows 10.
 

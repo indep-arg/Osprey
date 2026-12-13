@@ -121,7 +121,8 @@ pub struct SetupView {
     pub needs_install: bool,
     /// The tools came with the package and are only shown.
     pub bundled: bool,
-    /// Installed by a package: the files are in the user's data folder.
+    /// In a folder the app can't write to, so the files are in the user's
+    /// data folder.
     pub installed: bool,
     pub bin_dir: String,
     pub confirming_reinstall: bool,

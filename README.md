@@ -52,6 +52,10 @@ The [guide](docs/GUIDE.md) covers every option, common problems and building fro
 
 English and Spanish so far. Osprey follows your system's language, and the ☰ menu lets you pick another. Each language is one file in [`crates/core/translations/`](crates/core/translations/); [translating](docs/TRANSLATING.md) says how to improve one or add yours.
 
+## Privacy
+
+No telemetry and no account. Everything Osprey reads, keeps and connects to is in [PRIVACY.md](PRIVACY.md).
+
 ## License
 
 [AGPL-3.0-or-later](LICENSE). yt-dlp, FFmpeg and Deno have their own licenses. What you download is your responsibility: respect the law and each site's terms.
