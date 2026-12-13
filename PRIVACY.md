@@ -16,8 +16,7 @@ Last changed on 2026-12-13 ([history](https://github.com/indep-arg/Osprey/commit
 Everything goes in one folder, which depends on how Osprey was installed:
 
 - Unzipped by hand: next to the app.
-- With winget: also next to the app, inside `%LOCALAPPDATA%\Microsoft\WinGet\Packages\indep-arg.Osprey_Microsoft.Winget.Source_8wekyb3d8bbwe`.
-- Somewhere it can't write to, like `Program Files` or `winget install --scope machine`: `%LOCALAPPDATA%\Osprey` on Windows, `~/.local/share/Osprey` on Linux.
+- With winget, or somewhere it can't write to like `Program Files`: `%LOCALAPPDATA%\Osprey` on Windows, `~/.local/share/Osprey` on Linux.
 
 | File | What's in it |
 |---|---|
@@ -42,7 +41,7 @@ The activity log and the thumbnails in the queue only live in memory and are gon
 - Removing a link from the queue removes it from `osprey.queue`.
 - Deleting `download_archive.txt` clears the history, and turning the history off stops it.
 - To remove everything, close Osprey and delete its folder (and `%LOCALAPPDATA%\Osprey` or `~/.local/share/Osprey` if there is one), then yt-dlp's cache folder.
-- With winget, `winget uninstall --purge indep-arg.Osprey` also deletes the files the app created.
+- `winget uninstall` leaves `%LOCALAPPDATA%\Osprey` alone, so the settings are still there if you install it again. Delete that folder to remove them.
 
 ## What goes over the network
 

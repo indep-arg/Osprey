@@ -108,8 +108,8 @@ pub struct Paths {
     /// folder for an installed one.
     pub app_dir: PathBuf,
     pub bin_dir: PathBuf,
-    /// Installed by a package (Flatpak, RPM...) into a folder the app can't
-    /// write to, so it keeps its files in the user's data folder.
+    /// Installed by a package (Flatpak, RPM, winget...) or into a folder the
+    /// app can't write to, so it keeps its files in the user's data folder.
     pub installed: bool,
     pub tools: Tools,
 }
@@ -160,9 +160,9 @@ impl Paths {
     }
 
     /// Portable when the executable's folder (symlinks resolved) can be
-    /// written to, installed otherwise, and bundled inside Osprey's own
-    /// Flatpak. `OSPREY_APP_DIR` picks the folder instead, for development
-    /// (`cargo run` would use `target/debug/`).
+    /// written to and isn't winget's, installed otherwise, and bundled
+    /// inside Osprey's own Flatpak. `OSPREY_APP_DIR` picks the folder
+    /// instead, for development (`cargo run` would use `target/debug/`).
     pub fn for_current_exe() -> io::Result<Self> {
         if let Some(dir) = std::env::var_os("OSPREY_APP_DIR") {
             return Ok(Paths::new(PathBuf::from(dir)));
@@ -178,7 +178,7 @@ impl Paths {
         let dir = exe
             .parent()
             .ok_or_else(|| io::Error::other("executable has no parent directory"))?;
-        if writable(dir).is_ok() {
+        if portable_in(dir) {
             return Ok(Paths::new(dir.to_path_buf()));
         }
         Ok(Paths::installed(user_data_folder()?))
@@ -560,6 +560,17 @@ pub fn app_dir_writable(paths: &Paths) -> io::Result<()> {
     writable(&paths.app_dir)
 }
 
+/// Whether a copy whose executable is in `dir` keeps its files there.
+/// Not inside winget's `WinGet\Packages`: winget deletes the folder it
+/// extracted on every upgrade and uninstall, with everything in it.
+fn portable_in(dir: &Path) -> bool {
+    let names: Vec<_> = dir.components().map(|c| c.as_os_str()).collect();
+    let in_winget = names.windows(2).any(|pair| {
+        pair[0].eq_ignore_ascii_case("WinGet") && pair[1].eq_ignore_ascii_case("Packages")
+    });
+    !in_winget && writable(dir).is_ok()
+}
+
 fn writable(dir: &Path) -> io::Result<()> {
     let probe = dir.join(format!(".write-test-{}", std::process::id()));
     fs::write(&probe, b"")?;
@@ -860,6 +871,29 @@ mod tests {
         // A portable copy started from an editor's Flatpak terminal.
         assert!(!in_own_flatpak(Some(OsStr::new("com.visualstudio.code"))));
         assert!(!in_own_flatpak(None));
+    }
+
+    /// winget deletes the folder it extracted on every upgrade and
+    /// uninstall, with whatever the app wrote inside it.
+    #[test]
+    fn a_copy_installed_by_winget_keeps_its_files_elsewhere() {
+        let dir = tempdir();
+        let package =
+            "indep-arg.Osprey_Microsoft.Winget.Source_8wekyb3d8bbwe/osprey-0.11.0-windows-x86_64";
+        let user = dir.join("Microsoft/WinGet/Packages").join(package);
+        let machine = dir.join("Program Files/WinGet/Packages").join(package);
+        // Windows ignores case in folder names.
+        let other_case = dir.join("winget/packages/osprey");
+        for winget in [&user, &machine, &other_case] {
+            fs::create_dir_all(winget).unwrap();
+            assert!(!portable_in(winget), "{}", winget.display());
+        }
+        // Only one of the two names: an ordinary folder.
+        let packages = dir.join("Packages/osprey");
+        fs::create_dir_all(&packages).unwrap();
+        assert!(portable_in(&packages));
+        assert!(portable_in(&dir));
+        fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]
