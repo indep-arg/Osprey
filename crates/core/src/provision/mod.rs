@@ -561,14 +561,29 @@ pub fn app_dir_writable(paths: &Paths) -> io::Result<()> {
 }
 
 /// Whether a copy whose executable is in `dir` keeps its files there.
-/// Not inside winget's `WinGet\Packages`: winget deletes the folder it
-/// extracted on every upgrade and uninstall, with everything in it.
+/// Not when winget installed it: winget deletes the folder it extracted on
+/// every upgrade and uninstall, with everything in it.
 fn portable_in(dir: &Path) -> bool {
+    !installed_by_winget(dir) && writable(dir).is_ok()
+}
+
+/// winget's `WinGet\Packages` folder, or the index winget keeps next to
+/// what it extracted (`indep-arg.Osprey_<source>.db`), which is also there
+/// with `winget install --location`.
+fn installed_by_winget(dir: &Path) -> bool {
     let names: Vec<_> = dir.components().map(|c| c.as_os_str()).collect();
-    let in_winget = names.windows(2).any(|pair| {
+    let in_packages = names.windows(2).any(|pair| {
         pair[0].eq_ignore_ascii_case("WinGet") && pair[1].eq_ignore_ascii_case("Packages")
     });
-    !in_winget && writable(dir).is_ok()
+    let has_index = |folder: &Path| {
+        fs::read_dir(folder).is_ok_and(|entries| {
+            entries.flatten().any(|entry| {
+                let name = entry.file_name().to_string_lossy().to_ascii_lowercase();
+                name.starts_with("indep-arg.osprey_") && name.ends_with(".db")
+            })
+        })
+    };
+    in_packages || has_index(dir) || dir.parent().is_some_and(has_index)
 }
 
 fn writable(dir: &Path) -> io::Result<()> {
@@ -893,6 +908,29 @@ mod tests {
         fs::create_dir_all(&packages).unwrap();
         assert!(portable_in(&packages));
         assert!(portable_in(&dir));
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    /// `winget install --location` puts the app in a folder of the user's
+    /// choosing; the index winget writes next to it gives it away.
+    #[test]
+    fn a_copy_installed_by_winget_elsewhere_is_found_by_its_index() {
+        let dir = tempdir();
+        let custom = dir.join("Apps/osprey-0.11.0-windows-x86_64");
+        fs::create_dir_all(&custom).unwrap();
+        fs::write(dir.join("Apps/notes.db"), "").unwrap();
+        assert!(portable_in(&custom));
+        let index = dir.join("Apps/indep-arg.Osprey_Microsoft.Winget.Source_8wekyb3d8bbwe.db");
+        fs::write(&index, "").unwrap();
+        assert!(!portable_in(&custom));
+        // A zip without a folder in it: the index is next to the executable.
+        fs::remove_file(&index).unwrap();
+        fs::write(
+            custom.join("indep-arg.Osprey_Microsoft.Winget.Source_8wekyb3d8bbwe.db"),
+            "",
+        )
+        .unwrap();
+        assert!(!portable_in(&custom));
         fs::remove_dir_all(dir).unwrap();
     }
 
