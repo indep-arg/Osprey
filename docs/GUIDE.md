@@ -29,7 +29,15 @@ The name is the bird's: an osprey dives for what it wants and carries it home.
 
 ## Installing
 
-Grab the latest build for your platform from the [Releases page](https://github.com/indep-arg/Osprey/releases):
+On Windows the simplest way is [winget](https://learn.microsoft.com/windows/package-manager/winget/):
+
+```
+winget install indep-arg.Osprey
+```
+
+Use that full ID, because `winget search osprey` also finds unrelated apps with similar names. `winget upgrade indep-arg.Osprey` updates it, and `winget uninstall indep-arg.Osprey` removes it (your settings stay in `%LOCALAPPDATA%\Osprey`).
+
+Otherwise, grab the latest build for your platform from the [Releases page](https://github.com/indep-arg/Osprey/releases):
 
 | Your computer | Download |
 |---|---|
