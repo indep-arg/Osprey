@@ -2,6 +2,27 @@
 
 All notable changes to Osprey are listed here, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the version numbers follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- Pause a single download with the button on its row. The rest of the queue goes on, and Resume continues it from where it was.
+- When a site wants you signed in, the link's row lets you pick the browser to take the cookies from. Your choice is also saved in Settings.
+- Settings has an index on the left to jump to each section. In a narrow window it's hidden.
+
+### Changed
+
+- Queue rows are smaller and all the same, however many links there are, with one dropdown for the type and quality.
+- A link that couldn't be looked up now says so and has a Retry button.
+- Settings starts with the type, the quality and the folder. The file format options are now in Advanced options.
+- Large sizes are shown in GB, and numbers follow the language you use Osprey in.
+
+### Fixed
+
+- A video that downloaded fine but couldn't hold its thumbnail was marked as failed. It's now completed, and you can open it.
+- Failed links no longer count as progress in the queue's bar. They are shown in red.
+- Warnings and errors in the activity log have their own colors again on the Download screen.
+
 ## [0.10.1] - 2026-12-13
 
 ### Added
