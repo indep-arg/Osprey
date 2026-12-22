@@ -9,6 +9,8 @@ import type { Catalog } from "./i18n";
 export interface Choice {
   key: string;
   label: string;
+  /** A line above it in the dropdown. */
+  divided?: boolean;
 }
 
 export interface Progress {
@@ -39,6 +41,12 @@ export interface Item {
   progress: Progress | null;
   path: string | null;
   error: string | null;
+  /** Queued, but stopped before. */
+  paused: boolean;
+  pausedAt: number | null;
+  withoutThumbnail: boolean;
+  /** A browser's cookies would solve what failed. */
+  needsCookies: boolean;
   live: boolean;
 }
 
@@ -150,6 +158,9 @@ export type QueueAction =
   | "folder"
   | "remove"
   | "retry"
+  | "stop_item"
+  | "resume"
+  | "cookies"
   | "kind"
   | "quality"
   | "copy"

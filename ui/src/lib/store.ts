@@ -101,7 +101,7 @@ function take(snapshot: Snapshot) {
 /** Data that only changes with the language, including the translations. */
 export async function loadFixed() {
   const fixed = await api.fixed();
-  setCatalog(fixed.catalog);
+  setCatalog(fixed.catalog, fixed.language);
   store.fixed = fixed;
   document.documentElement.lang = fixed.language;
 }
@@ -191,9 +191,4 @@ export function isOn(key: string): boolean {
 
 export function choices(key: string) {
   return store.fixed?.choices[key] ?? [];
-}
-
-/** The label of a choice's option, in the interface's language. */
-export function choiceLabel(key: string, option: string): string {
-  return choices(key).find((choice) => choice.key === option)?.label ?? option;
 }

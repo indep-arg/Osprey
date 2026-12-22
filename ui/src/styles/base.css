@@ -13,7 +13,7 @@
   --radius-m: 8px;
   --radius-l: 10px;
   --page-width: 880px;
-  --header-height: 60px;
+  --header-height: 61px;
 
   /* Type scale, about 1.2 between steps. */
   --text-xs: 11.5px;
@@ -41,6 +41,8 @@
   /* Background of text fields and dropdowns. */
   --inset: #0c1118;
   --border: rgba(200, 220, 255, 0.075);
+  /* --border over --surface, for lines that overlap. */
+  --border-solid: #232b37;
   --border-strong: rgba(200, 220, 255, 0.15);
   /* At least 3:1 against the background (WCAG 1.4.11). */
   --control-border: #6b7686;
@@ -75,6 +77,7 @@
   --surface-3: #e2e8ef;
   --inset: #f8fafc;
   --border: rgba(18, 32, 52, 0.1);
+  --border-solid: #e7e9eb;
   --border-strong: rgba(18, 32, 52, 0.18);
   --control-border: #7a8595;
   --switch-off: #7a8595;
@@ -349,7 +352,7 @@ img {
 }
 
 .section-title {
-  margin: 0 0 8px 2px;
+  margin: 0 0 8px;
   color: var(--muted);
   font-size: var(--text-s);
   font-weight: 600;
@@ -402,20 +405,6 @@ img {
 .field:focus {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-soft);
-}
-
-/* A choice that can no longer be changed: same size as the dropdown,
-   without the arrow. */
-.chip {
-  display: inline-flex;
-  align-items: center;
-  height: 28px;
-  padding: 0 10px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-s);
-  color: var(--muted);
-  font-size: var(--text-s);
-  white-space: nowrap;
 }
 
 /* Notices: a one-line message tinted by --tone. */

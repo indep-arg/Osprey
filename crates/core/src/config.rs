@@ -954,6 +954,8 @@ pub struct SavedItem {
     pub settings: Settings,
     /// Why its last attempt failed, if it did.
     pub failed: Option<String>,
+    /// Bytes downloaded before it was stopped, and the total when known.
+    pub paused: Option<(u64, Option<u64>)>,
 }
 
 const ITEM_MARK: &str = "[item]";
@@ -978,6 +980,9 @@ pub fn save_queue(paths: &Paths, items: &[SavedItem]) -> std::io::Result<()> {
         text += &format!("url={}\n", item.url);
         if let Some(reason) = &item.failed {
             text += &format!("failed={}\n", reason.replace(['\r', '\n'], " "));
+        }
+        if let Some((downloaded, total)) = item.paused {
+            text += &format!("paused={downloaded}/{}\n", total.unwrap_or(0));
         }
         text += &item.settings.serialize();
     }
@@ -1030,6 +1035,11 @@ pub fn load_queue(paths: &Paths) -> Vec<SavedItem> {
                 url,
                 settings: Settings::parse(block),
                 failed: value("failed"),
+                paused: value("paused").and_then(|v| {
+                    let (downloaded, total) = v.split_once('/')?;
+                    let total: u64 = total.parse().ok()?;
+                    Some((downloaded.parse().ok()?, (total > 0).then_some(total)))
+                }),
             })
         })
         .collect()
@@ -1508,6 +1518,7 @@ mod tests {
             url: "https://example.com/a".into(),
             settings,
             failed: None,
+            paused: None,
         };
         save_queue(&paths, &[item]).unwrap();
         assert!(
@@ -2124,6 +2135,7 @@ youtube b
                     ..Settings::default()
                 },
                 failed: None,
+                paused: Some((78, Some(100))),
             },
             SavedItem {
                 url: "https://example.com/b".into(),
@@ -2132,6 +2144,7 @@ youtube b
                     ..Settings::default()
                 },
                 failed: Some("Video unavailable\nsecond line".into()),
+                paused: None,
             },
         ];
         save_queue(&paths, &items).unwrap();
@@ -2166,11 +2179,13 @@ youtube b
                     ..Settings::default()
                 },
                 failed: Some("no [item] here".into()),
+                paused: None,
             },
             SavedItem {
                 url: "https://example.com/c".into(),
                 settings: Settings::default(),
                 failed: None,
+                paused: None,
             },
         ];
         save_queue(&paths, &items).unwrap();
@@ -2229,6 +2244,7 @@ youtube b
                 url: "https://vimeo.com/123".into(),
                 settings: settings.clone(),
                 failed: None,
+                paused: None,
             }],
         )
         .unwrap();

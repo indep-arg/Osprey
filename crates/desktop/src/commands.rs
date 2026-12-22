@@ -141,6 +141,13 @@ pub fn queue_do(
         "clear" => queue::Message::ClearFinished,
         "remove" => queue::Message::RemoveItem(item()?),
         "retry" => queue::Message::RetryItem(item()?),
+        "stop_item" => queue::Message::StopItem(item()?),
+        "resume" => queue::Message::ResumeItem(item()?),
+        // Also saved as the setting, for the links added later.
+        "cookies" => {
+            shared.app().set_setting("cookies_browser", choice());
+            queue::Message::UseCookies
+        }
         "kind" => queue::Message::ItemKind(
             item()?,
             Kind::from_key(choice()).ok_or("not a kind of download")?,

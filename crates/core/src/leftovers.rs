@@ -151,6 +151,26 @@ impl Leftovers {
     }
 }
 
+/// The file a line says the video is in from then on. The last one named
+/// is the finished file when nothing later in the run says otherwise.
+pub fn file_in_use(line: &str) -> Option<PathBuf> {
+    if let Some(rest) = line.strip_prefix("[download] ") {
+        let path = rest
+            .strip_prefix("Destination:")
+            .or_else(|| rest.strip_suffix(" has already been downloaded"))?;
+        return Some(PathBuf::from(path.trim()));
+    }
+    if let Some(path) = line.strip_prefix("[Merger] Merging formats into \"") {
+        return path.strip_suffix('"').map(PathBuf::from);
+    }
+    let (name, message) = line.strip_prefix('[')?.split_once("] ")?;
+    if !IN_PLACE.contains(&name) {
+        return None;
+    }
+    let (_, path) = message.split_once("Destination: ")?;
+    Some(PathBuf::from(path))
+}
+
 fn remove_file(path: &Path) -> bool {
     for attempt in 0..5 {
         if fs::remove_file(path).is_ok() || !path.exists() {

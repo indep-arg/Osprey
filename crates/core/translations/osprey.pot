@@ -44,7 +44,12 @@ msgid "Could not open it: {e}"
 msgstr ""
 
 #: crates/core/src/app/queue.rs
-msgid "The system couldn't open it. Check that an app is set up to open it; Show activity has the details."
+msgid "The system couldn't open it. Check that an app is set up to open it; Activity has the details."
+msgstr ""
+
+#: crates/core/src/app/queue.rs
+#, python-brace-format
+msgid "Link copied: {url}"
 msgstr ""
 
 #: crates/core/src/app/queue.rs
@@ -53,11 +58,6 @@ msgstr ""
 
 #: crates/core/src/app/queue.rs
 msgid "Stopping the download..."
-msgstr ""
-
-#: crates/core/src/app/queue.rs
-#, python-brace-format
-msgid "Link copied: {url}"
 msgstr ""
 
 #: crates/core/src/app/queue.rs
@@ -135,6 +135,10 @@ msgstr[1] ""
 
 #: crates/core/src/app/queue.rs
 msgid "Stopped as configured (the limit or the history said so)"
+msgstr ""
+
+#: crates/core/src/app/queue.rs
+msgid "Download completed. The thumbnail couldn't be embedded in this file."
 msgstr ""
 
 #: crates/core/src/app/queue.rs
@@ -247,7 +251,7 @@ msgstr ""
 msgid "Video and audio"
 msgstr ""
 
-#: crates/core/src/config.rs
+#: crates/core/src/config.rs ui/src/components/QueueRow.vue
 msgid "Audio only"
 msgstr ""
 
@@ -502,7 +506,7 @@ msgid "YouTube wants to make sure you're not a bot. Wait a while and try again."
 msgstr ""
 
 #: crates/core/src/explain.rs
-msgid "YouTube wants to make sure you're not a bot. Use the cookies of a browser where you're signed in to YouTube: Settings, Advanced options, Signing in."
+msgid "YouTube wants to make sure you're not a bot. Use the cookies of a browser where you're signed in to YouTube."
 msgstr ""
 
 #: crates/core/src/explain.rs
@@ -518,7 +522,7 @@ msgid "Only the channel's members can watch this video. The Flatpak can't read y
 msgstr ""
 
 #: crates/core/src/explain.rs
-msgid "Only the channel's members can watch this video. Use the cookies of a browser where you're signed in with a member account: Settings, Advanced options, Signing in."
+msgid "Only the channel's members can watch this video. Use the cookies of a browser where you're signed in with a member account."
 msgstr ""
 
 #: crates/core/src/explain.rs
@@ -526,7 +530,7 @@ msgid "This video needs you signed in (it's private or age-restricted). The Flat
 msgstr ""
 
 #: crates/core/src/explain.rs
-msgid "This video needs you signed in (it's private or age-restricted). Use the cookies of a browser where you're signed in: Settings, Advanced options, Signing in."
+msgid "This video needs you signed in (it's private or age-restricted). Use the cookies of a browser where you're signed in."
 msgstr ""
 
 #: crates/core/src/explain.rs
@@ -907,89 +911,113 @@ msgstr ""
 msgid "About Osprey"
 msgstr ""
 
-#: ui/src/components/QueueCard.vue
+#: ui/src/components/QueueRow.vue
+#, python-brace-format
+msgid "Video · {quality}"
+msgstr ""
+
+#: ui/src/components/QueueRow.vue
+msgid "Best"
+msgstr ""
+
+#: ui/src/components/QueueRow.vue
 msgid "Playlist"
 msgstr ""
 
-#: ui/src/components/QueueCard.vue
+#: ui/src/components/QueueRow.vue
 #, python-brace-format
 msgid "Playlist, {n} video"
 msgid_plural "Playlist, {n} videos"
 msgstr[0] ""
 msgstr[1] ""
 
-#: ui/src/components/QueueCard.vue
-#, python-brace-format
-msgid "at {speed} MB/s"
+#: ui/src/components/QueueRow.vue
+msgid "Processing"
 msgstr ""
 
-#: ui/src/components/QueueCard.vue
+#: ui/src/components/QueueRow.vue
+msgid "Starting..."
+msgstr ""
+
+#: ui/src/components/QueueRow.vue
+msgid "Recording live"
+msgstr ""
+
+#: ui/src/components/QueueRow.vue
 #, python-brace-format
 msgid "{time} left"
 msgstr ""
 
-#: ui/src/components/QueueCard.vue
-msgid "Looking up this link..."
+#: ui/src/components/QueueRow.vue
+msgid "Completed, without thumbnail"
 msgstr ""
 
-#: ui/src/components/QueueCard.vue
-#, python-brace-format
-msgid "Could not look this link up: {e}"
-msgstr ""
-
-#: ui/src/components/QueueCard.vue ui/src/views/SettingsView.vue
-msgid "What to download"
-msgstr ""
-
-#: ui/src/components/QueueCard.vue ui/src/views/SettingsView.vue
-msgid "Quality"
-msgstr ""
-
-#: ui/src/components/QueueCard.vue
-msgid "Queued"
-msgstr ""
-
-#: ui/src/components/QueueCard.vue
-msgid "Processing"
-msgstr ""
-
-#: ui/src/components/QueueCard.vue
-msgid "Recording live"
-msgstr ""
-
-#: ui/src/components/QueueCard.vue
-msgid "Downloading"
-msgstr ""
-
-#: ui/src/components/QueueCard.vue
-msgid "Nothing new to download"
-msgstr ""
-
-#: ui/src/components/QueueCard.vue
+#: ui/src/components/QueueRow.vue
 msgid "Completed"
 msgstr ""
 
-#: ui/src/components/QueueCard.vue
-msgid "Failed"
+#: ui/src/components/QueueRow.vue
+msgid "Nothing new to download"
 msgstr ""
 
-#: ui/src/components/QueueCard.vue
+#: ui/src/components/QueueRow.vue
+msgid "Looking up this link..."
+msgstr ""
+
+#: ui/src/components/QueueRow.vue
+msgid "Could not look this link up."
+msgstr ""
+
+#: ui/src/components/QueueRow.vue
+msgid "Paused"
+msgstr ""
+
+#: ui/src/components/QueueRow.vue
+#, python-brace-format
+msgid "Paused at {percent}"
+msgstr ""
+
+#: ui/src/components/QueueRow.vue
+msgid "Queued"
+msgstr ""
+
+#: ui/src/components/QueueRow.vue
 msgid "Retry"
 msgstr ""
 
-#: ui/src/components/QueueCard.vue
-msgid "Open the file"
-msgstr ""
-
-#: ui/src/components/QueueCard.vue
+#: ui/src/components/QueueRow.vue
 msgid "Show in folder"
 msgstr ""
 
-#: ui/src/components/QueueCard.vue
+#: ui/src/components/QueueRow.vue
+msgid "Use cookies from..."
+msgstr ""
+
+#: ui/src/components/QueueRow.vue
+msgid "Resume"
+msgstr ""
+
+#: ui/src/components/QueueRow.vue ui/src/views/SettingsView.vue
+msgid "What to download"
+msgstr ""
+
+#: ui/src/components/QueueRow.vue
+msgid "Open"
+msgstr ""
+
+#: ui/src/components/QueueRow.vue
 msgid "Copy link"
 msgstr ""
 
-#: ui/src/components/QueueCard.vue
+#: ui/src/components/QueueRow.vue ui/src/views/DownloadView.vue
+msgid "Stop and save"
+msgstr ""
+
+#: ui/src/components/QueueRow.vue
+msgid "Pause this download"
+msgstr ""
+
+#: ui/src/components/QueueRow.vue
 msgid "Remove"
 msgstr ""
 
@@ -1098,10 +1126,6 @@ msgid "Copy a link and return to Osprey: it will appear in the field above. You 
 msgstr ""
 
 #: ui/src/views/DownloadView.vue
-msgid "Stop and save"
-msgstr ""
-
-#: ui/src/views/DownloadView.vue
 msgid "Stop"
 msgstr ""
 
@@ -1114,19 +1138,47 @@ msgid "Open downloads"
 msgstr ""
 
 #: ui/src/views/DownloadView.vue
-msgid "Remove finished items"
+msgid "Clear finished"
 msgstr ""
 
-#: ui/src/views/DownloadView.vue
-msgid "Hide activity"
-msgstr ""
-
-#: ui/src/views/DownloadView.vue
-msgid "Show activity"
+#: ui/src/views/DownloadView.vue ui/src/views/SetupView.vue
+msgid "Activity"
 msgstr ""
 
 #: ui/src/views/DownloadView.vue
 msgid "No activity yet. Download steps will appear here."
+msgstr ""
+
+#: ui/src/views/SettingsView.vue
+msgid "Where to save"
+msgstr ""
+
+#: ui/src/views/SettingsView.vue
+msgid "Extras"
+msgstr ""
+
+#: ui/src/views/SettingsView.vue
+msgid "Desktop"
+msgstr ""
+
+#: ui/src/views/SettingsView.vue
+msgid "Updates"
+msgstr ""
+
+#: ui/src/views/SettingsView.vue
+msgid "File format"
+msgstr ""
+
+#: ui/src/views/SettingsView.vue
+msgid "Signing in"
+msgstr ""
+
+#: ui/src/views/SettingsView.vue
+msgid "Automation and naming"
+msgstr ""
+
+#: ui/src/views/SettingsView.vue
+msgid "Network and other"
 msgstr ""
 
 #: ui/src/views/SettingsView.vue
@@ -1141,27 +1193,15 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: ui/src/views/SettingsView.vue
+msgid "Sections"
+msgstr ""
+
+#: ui/src/views/SettingsView.vue
 msgid "These apply to every link you queue from now on. Links already in the queue keep what they were queued with."
 msgstr ""
 
 #: ui/src/views/SettingsView.vue
-msgid "Format"
-msgstr ""
-
-#: ui/src/views/SettingsView.vue
-msgid "Format string"
-msgstr ""
-
-#: ui/src/views/SettingsView.vue
-msgid "Container"
-msgstr ""
-
-#: ui/src/views/SettingsView.vue
-msgid "Convert the container"
-msgstr ""
-
-#: ui/src/views/SettingsView.vue
-msgid "Convert to"
+msgid "Quality"
 msgstr ""
 
 #: ui/src/views/SettingsView.vue
@@ -1181,10 +1221,6 @@ msgid "The audio is kept exactly as the site serves it."
 msgstr ""
 
 #: ui/src/views/SettingsView.vue
-msgid "Where to save"
-msgstr ""
-
-#: ui/src/views/SettingsView.vue
 msgid "Choose..."
 msgstr ""
 
@@ -1194,10 +1230,6 @@ msgstr ""
 
 #: ui/src/views/SettingsView.vue
 msgid "Leave it empty to use the downloads folder next to this app."
-msgstr ""
-
-#: ui/src/views/SettingsView.vue
-msgid "Extras"
 msgstr ""
 
 #: ui/src/views/SettingsView.vue
@@ -1245,19 +1277,11 @@ msgid "Cut exactly at keyframes (re-encodes, much slower)"
 msgstr ""
 
 #: ui/src/views/SettingsView.vue
-msgid "Desktop"
-msgstr ""
-
-#: ui/src/views/SettingsView.vue
 msgid "Show Osprey in the applications menu"
 msgstr ""
 
 #: ui/src/views/SettingsView.vue
 msgid "Adds a launcher and the icon to your user folder, so Osprey can be started from the menu and shows its icon in the taskbar. Turning it off removes them."
-msgstr ""
-
-#: ui/src/views/SettingsView.vue
-msgid "Updates"
 msgstr ""
 
 #: ui/src/views/SettingsView.vue
@@ -1277,11 +1301,27 @@ msgid "Advanced options"
 msgstr ""
 
 #: ui/src/views/SettingsView.vue
-msgid "Signing in, playlists, history, file names, speed limits"
+msgid "File format, signing in, playlists, history, file names, speed limits"
 msgstr ""
 
 #: ui/src/views/SettingsView.vue
-msgid "Signing in"
+msgid "Format"
+msgstr ""
+
+#: ui/src/views/SettingsView.vue
+msgid "Format string"
+msgstr ""
+
+#: ui/src/views/SettingsView.vue
+msgid "Container"
+msgstr ""
+
+#: ui/src/views/SettingsView.vue
+msgid "Convert the container"
+msgstr ""
+
+#: ui/src/views/SettingsView.vue
+msgid "Convert to"
 msgstr ""
 
 #: ui/src/views/SettingsView.vue
@@ -1310,10 +1350,6 @@ msgstr ""
 
 #: ui/src/views/SettingsView.vue
 msgid "Only for videos that need you signed in. Firefox works best: Chrome, Edge and other Chromium browsers may have to be closed first, and recent versions on Windows can't be read at all."
-msgstr ""
-
-#: ui/src/views/SettingsView.vue
-msgid "Automation and naming"
 msgstr ""
 
 #: ui/src/views/SettingsView.vue
@@ -1390,10 +1426,6 @@ msgstr ""
 
 #: ui/src/views/SettingsView.vue
 msgid "Plain ASCII file names"
-msgstr ""
-
-#: ui/src/views/SettingsView.vue
-msgid "Network and other"
 msgstr ""
 
 #: ui/src/views/SettingsView.vue
@@ -1593,10 +1625,6 @@ msgstr ""
 
 #: ui/src/views/SetupView.vue
 msgid "Reinstall all"
-msgstr ""
-
-#: ui/src/views/SetupView.vue
-msgid "Activity"
 msgstr ""
 
 #: ui/src/views/SetupView.vue
