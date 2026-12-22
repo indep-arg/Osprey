@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The Settings screen. Every row edits one setting by the key it has in
 // the settings file; what can't apply right now isn't shown at all.
-import { computed, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { ChevronDown } from "@lucide/vue";
 import { api, type Snapshot } from "../lib/api";
 import { t, tn } from "../lib/i18n";
@@ -26,6 +26,53 @@ const lossless = computed(() => ["flac", "alac", "wav"].includes(setting("audio_
 // Less common sections are hidden until opened. Not saved: every launch
 // starts with them hidden.
 const showAdvanced = ref(store.dev.advanced);
+
+// The sections as the index lists them, in the page's order.
+const sections = computed(() => {
+  const list = [
+    { id: "what", label: t("What to download"), shown: true },
+    { id: "where", label: t("Where to save"), shown: true },
+    { id: "extras", label: t("Extras"), shown: true },
+    { id: "desktop", label: t("Desktop"), shown: fixed.value?.linux && !fixed.value.installed },
+    { id: "updates", label: t("Updates"), shown: !fixed.value?.bundled },
+    { id: "format", label: t("File format"), shown: is("kind", "video") },
+    { id: "account", label: t("Signing in"), shown: true },
+    { id: "naming", label: t("Automation and naming"), shown: true },
+    { id: "network", label: t("Network and other"), shown: true },
+  ];
+  return list.filter((section) => section.shown);
+});
+const ADVANCED = ["format", "account", "naming", "network"];
+const firstAdvanced = computed(() => sections.value.find((s) => ADVANCED.includes(s.id))?.id);
+
+const content = ref<HTMLElement>();
+const current = ref("what");
+let scroller: HTMLElement | null = null;
+
+function follow() {
+  if (!scroller || !content.value) return;
+  const top = scroller.getBoundingClientRect().top;
+  const shown = [...content.value.querySelectorAll<HTMLElement>("section[id]")];
+  // The last sections can't reach the top, so the end counts as the last one.
+  const atEnd = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 1;
+  const passed = shown.filter((s) => s.getBoundingClientRect().top - top <= 80);
+  const section = atEnd && scroller.scrollTop > 0 ? shown.at(-1) : (passed.at(-1) ?? shown[0]);
+  if (section) current.value = section.id;
+}
+
+async function goTo(id: string) {
+  if (ADVANCED.includes(id)) showAdvanced.value = true;
+  await nextTick();
+  document.getElementById(id)?.scrollIntoView({ block: "start" });
+  await nextTick();
+  requestAnimationFrame(() => (current.value = id));
+}
+
+onMounted(() => {
+  scroller = content.value?.closest<HTMLElement>(".screen") ?? null;
+  scroller?.addEventListener("scroll", follow, { passive: true });
+});
+onBeforeUnmount(() => scroller?.removeEventListener("scroll", follow));
 
 // The history entries, while the list is open, and the two-step
 // confirmation for clearing it.
@@ -57,7 +104,20 @@ const historySummary = computed(() => {
 </script>
 
 <template>
-  <div class="page stack settings">
+  <div class="page settings">
+    <nav class="index" :aria-label="t('Sections')">
+      <template v-for="section in sections" :key="section.id">
+        <button
+          class="index-entry"
+          :class="{ current: section.id === current, first: section.id === firstAdvanced }"
+          :aria-current="section.id === current ? 'true' : undefined"
+          @click="goTo(section.id)"
+        >
+          {{ section.label }}
+        </button>
+      </template>
+    </nav>
+    <div ref="content" class="stack">
     <p class="muted">
       {{
         t(
@@ -66,7 +126,7 @@ const historySummary = computed(() => {
       }}
     </p>
 
-    <section>
+    <section id="what">
       <h2 class="section-title">{{ t("What to download") }}</h2>
       <div class="card rows">
         <!-- The same dropdown as on a queued link's card. -->
@@ -84,28 +144,6 @@ const historySummary = computed(() => {
 
         <template v-if="is('kind', 'video')">
           <div class="row">
-            <span class="row-label">{{ t("Format") }}</span>
-            <div class="control">
-              <UiSelect
-                :model-value="setting('video_format')"
-                :options="choices('video_format')"
-                :label="t('Format')"
-                @update:model-value="set('video_format', $event)"
-              />
-            </div>
-          </div>
-          <div v-if="is('video_format', 'custom')" class="row">
-            <span class="row-label">{{ t("Format string") }}</span>
-            <div class="control wide">
-              <SettingField
-                name="custom_format"
-                mono
-                placeholder="bestvideo+bestaudio"
-                :label="t('Format string')"
-              />
-            </div>
-          </div>
-          <div class="row">
             <span class="row-label">{{ t("Quality") }}</span>
             <div class="control">
               <UiSelect
@@ -114,34 +152,6 @@ const historySummary = computed(() => {
                 :label="t('Quality')"
                 @update:model-value="set('quality', $event)"
               />
-            </div>
-          </div>
-          <div class="row">
-            <span class="row-label">{{ t("Container") }}</span>
-            <div class="control">
-              <UiSelect
-                :model-value="setting('container')"
-                :options="choices('container')"
-                :label="t('Container')"
-                @update:model-value="set('container', $event)"
-              />
-            </div>
-          </div>
-          <div class="row">
-            <span class="row-label">{{ t("Convert the container") }}</span>
-            <div class="control">
-              <UiSelect
-                :model-value="setting('convert')"
-                :options="choices('convert')"
-                :label="t('Convert the container')"
-                @update:model-value="set('convert', $event)"
-              />
-            </div>
-          </div>
-          <div v-if="!is('convert', 'keep')" class="row">
-            <span class="row-label">{{ t("Convert to") }}</span>
-            <div class="control narrow">
-              <SettingField name="convert_target" placeholder="mp4" :label="t('Convert to')" />
             </div>
           </div>
         </template>
@@ -187,7 +197,7 @@ const historySummary = computed(() => {
       </div>
     </section>
 
-    <section>
+    <section id="where">
       <h2 class="section-title">{{ t("Where to save") }}</h2>
       <div class="card">
         <div class="row">
@@ -208,7 +218,7 @@ const historySummary = computed(() => {
       </div>
     </section>
 
-    <section>
+    <section id="extras">
       <h2 class="section-title">{{ t("Extras") }}</h2>
       <div class="card rows">
         <div class="row clickable" @click="toggle('thumbnail')">
@@ -340,7 +350,7 @@ const historySummary = computed(() => {
 
     <!-- Only Linux desktops build their menus from .desktop files, and an
          installed copy came with its own. -->
-    <section v-if="fixed?.linux && !fixed.installed">
+    <section id="desktop" v-if="fixed?.linux && !fixed.installed">
       <h2 class="section-title">{{ t("Desktop") }}</h2>
       <div class="card">
         <div class="row clickable" @click="api.setDesktopEntry(!snap.settings.desktopEntry)">
@@ -363,7 +373,7 @@ const historySummary = computed(() => {
     </section>
 
     <!-- Flathub updates the Flatpak, so it doesn't check for updates itself. -->
-    <section v-if="!fixed?.bundled">
+    <section id="updates" v-if="!fixed?.bundled">
       <h2 class="section-title">{{ t("Updates") }}</h2>
       <div class="card">
         <div class="row clickable" @click="toggle('app_updates')">
@@ -396,14 +406,70 @@ const historySummary = computed(() => {
           {{ showAdvanced ? t("Hide advanced options") : t("Advanced options") }}
         </span>
         <span class="caption muted">
-          {{ t("Signing in, playlists, history, file names, speed limits") }}
+          {{ t("File format, signing in, playlists, history, file names, speed limits") }}
         </span>
       </span>
       <ChevronDown />
     </button>
 
     <template v-if="showAdvanced">
-      <section>
+      <section v-if="is('kind', 'video')" id="format">
+        <h2 class="section-title">{{ t("File format") }}</h2>
+        <div class="card rows">
+          <div class="row">
+            <span class="row-label">{{ t("Format") }}</span>
+            <div class="control">
+              <UiSelect
+                :model-value="setting('video_format')"
+                :options="choices('video_format')"
+                :label="t('Format')"
+                @update:model-value="set('video_format', $event)"
+              />
+            </div>
+          </div>
+          <div v-if="is('video_format', 'custom')" class="row">
+            <span class="row-label">{{ t("Format string") }}</span>
+            <div class="control wide">
+              <SettingField
+                name="custom_format"
+                mono
+                placeholder="bestvideo+bestaudio"
+                :label="t('Format string')"
+              />
+            </div>
+          </div>
+          <div class="row">
+            <span class="row-label">{{ t("Container") }}</span>
+            <div class="control">
+              <UiSelect
+                :model-value="setting('container')"
+                :options="choices('container')"
+                :label="t('Container')"
+                @update:model-value="set('container', $event)"
+              />
+            </div>
+          </div>
+          <div class="row">
+            <span class="row-label">{{ t("Convert the container") }}</span>
+            <div class="control">
+              <UiSelect
+                :model-value="setting('convert')"
+                :options="choices('convert')"
+                :label="t('Convert the container')"
+                @update:model-value="set('convert', $event)"
+              />
+            </div>
+          </div>
+          <div v-if="!is('convert', 'keep')" class="row">
+            <span class="row-label">{{ t("Convert to") }}</span>
+            <div class="control narrow">
+              <SettingField name="convert_target" placeholder="mp4" :label="t('Convert to')" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="account">
         <h2 class="section-title">{{ t("Signing in") }}</h2>
         <div class="card rows">
           <div>
@@ -463,7 +529,7 @@ const historySummary = computed(() => {
         </div>
       </section>
 
-      <section>
+      <section id="naming">
         <h2 class="section-title">{{ t("Automation and naming") }}</h2>
         <div class="card rows">
           <div class="row">
@@ -626,7 +692,7 @@ const historySummary = computed(() => {
         </div>
       </section>
 
-      <section>
+      <section id="network">
         <h2 class="section-title">{{ t("Network and other") }}</h2>
         <div class="card rows">
           <div class="row">
@@ -723,12 +789,67 @@ const historySummary = computed(() => {
         </div>
       </section>
     </template>
+    </div>
   </div>
 </template>
 
 <style scoped>
 .settings {
+  display: flex;
+  align-items: flex-start;
+  gap: 24px;
   padding-bottom: 40px;
+}
+.stack {
+  flex: 1;
+  min-width: 0;
+}
+section {
+  scroll-margin-top: 24px;
+}
+.index {
+  position: sticky;
+  top: 24px;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 2px;
+  width: 200px;
+}
+.index-entry {
+  height: 32px;
+  padding: 0 12px;
+  border: none;
+  border-radius: var(--radius-s);
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--text-s);
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  transition:
+    background 0.15s var(--ease),
+    color 0.15s var(--ease);
+}
+.index-entry:hover {
+  color: var(--text);
+}
+.index-entry.current {
+  background: var(--tonal);
+  color: var(--text);
+  font-weight: 600;
+}
+/* The advanced sections are a group of their own. */
+.index-entry.first {
+  margin-top: 12px;
+}
+/* No room for the index beside the rows. */
+@media (max-width: 859px) {
+  .index {
+    display: none;
+  }
 }
 /* Every dropdown and field the same width, lined up on the right. */
 .control {
@@ -756,7 +877,7 @@ const historySummary = computed(() => {
   align-items: center;
   gap: 16px;
   width: 100%;
-  padding: 14px 18px;
+  padding: 12px 16px;
   text-align: left;
   cursor: pointer;
   transition:
@@ -785,7 +906,7 @@ const historySummary = computed(() => {
 }
 .entries {
   max-height: 150px;
-  margin: 0 18px 14px;
+  margin: 0 16px 12px;
   padding: 10px 12px;
   overflow-y: auto;
   border: 1px solid var(--border);

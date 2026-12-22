@@ -1150,6 +1150,38 @@ msgid "No activity yet. Download steps will appear here."
 msgstr ""
 
 #: ui/src/views/SettingsView.vue
+msgid "Where to save"
+msgstr ""
+
+#: ui/src/views/SettingsView.vue
+msgid "Extras"
+msgstr ""
+
+#: ui/src/views/SettingsView.vue
+msgid "Desktop"
+msgstr ""
+
+#: ui/src/views/SettingsView.vue
+msgid "Updates"
+msgstr ""
+
+#: ui/src/views/SettingsView.vue
+msgid "File format"
+msgstr ""
+
+#: ui/src/views/SettingsView.vue
+msgid "Signing in"
+msgstr ""
+
+#: ui/src/views/SettingsView.vue
+msgid "Automation and naming"
+msgstr ""
+
+#: ui/src/views/SettingsView.vue
+msgid "Network and other"
+msgstr ""
+
+#: ui/src/views/SettingsView.vue
 msgid "The history file doesn't exist yet."
 msgstr ""
 
@@ -1161,31 +1193,15 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: ui/src/views/SettingsView.vue
+msgid "Sections"
+msgstr ""
+
+#: ui/src/views/SettingsView.vue
 msgid "These apply to every link you queue from now on. Links already in the queue keep what they were queued with."
 msgstr ""
 
 #: ui/src/views/SettingsView.vue
-msgid "Format"
-msgstr ""
-
-#: ui/src/views/SettingsView.vue
-msgid "Format string"
-msgstr ""
-
-#: ui/src/views/SettingsView.vue
 msgid "Quality"
-msgstr ""
-
-#: ui/src/views/SettingsView.vue
-msgid "Container"
-msgstr ""
-
-#: ui/src/views/SettingsView.vue
-msgid "Convert the container"
-msgstr ""
-
-#: ui/src/views/SettingsView.vue
-msgid "Convert to"
 msgstr ""
 
 #: ui/src/views/SettingsView.vue
@@ -1205,10 +1221,6 @@ msgid "The audio is kept exactly as the site serves it."
 msgstr ""
 
 #: ui/src/views/SettingsView.vue
-msgid "Where to save"
-msgstr ""
-
-#: ui/src/views/SettingsView.vue
 msgid "Choose..."
 msgstr ""
 
@@ -1218,10 +1230,6 @@ msgstr ""
 
 #: ui/src/views/SettingsView.vue
 msgid "Leave it empty to use the downloads folder next to this app."
-msgstr ""
-
-#: ui/src/views/SettingsView.vue
-msgid "Extras"
 msgstr ""
 
 #: ui/src/views/SettingsView.vue
@@ -1269,19 +1277,11 @@ msgid "Cut exactly at keyframes (re-encodes, much slower)"
 msgstr ""
 
 #: ui/src/views/SettingsView.vue
-msgid "Desktop"
-msgstr ""
-
-#: ui/src/views/SettingsView.vue
 msgid "Show Osprey in the applications menu"
 msgstr ""
 
 #: ui/src/views/SettingsView.vue
 msgid "Adds a launcher and the icon to your user folder, so Osprey can be started from the menu and shows its icon in the taskbar. Turning it off removes them."
-msgstr ""
-
-#: ui/src/views/SettingsView.vue
-msgid "Updates"
 msgstr ""
 
 #: ui/src/views/SettingsView.vue
@@ -1301,11 +1301,27 @@ msgid "Advanced options"
 msgstr ""
 
 #: ui/src/views/SettingsView.vue
-msgid "Signing in, playlists, history, file names, speed limits"
+msgid "File format, signing in, playlists, history, file names, speed limits"
 msgstr ""
 
 #: ui/src/views/SettingsView.vue
-msgid "Signing in"
+msgid "Format"
+msgstr ""
+
+#: ui/src/views/SettingsView.vue
+msgid "Format string"
+msgstr ""
+
+#: ui/src/views/SettingsView.vue
+msgid "Container"
+msgstr ""
+
+#: ui/src/views/SettingsView.vue
+msgid "Convert the container"
+msgstr ""
+
+#: ui/src/views/SettingsView.vue
+msgid "Convert to"
 msgstr ""
 
 #: ui/src/views/SettingsView.vue
@@ -1334,10 +1350,6 @@ msgstr ""
 
 #: ui/src/views/SettingsView.vue
 msgid "Only for videos that need you signed in. Firefox works best: Chrome, Edge and other Chromium browsers may have to be closed first, and recent versions on Windows can't be read at all."
-msgstr ""
-
-#: ui/src/views/SettingsView.vue
-msgid "Automation and naming"
 msgstr ""
 
 #: ui/src/views/SettingsView.vue
@@ -1414,10 +1426,6 @@ msgstr ""
 
 #: ui/src/views/SettingsView.vue
 msgid "Plain ASCII file names"
-msgstr ""
-
-#: ui/src/views/SettingsView.vue
-msgid "Network and other"
 msgstr ""
 
 #: ui/src/views/SettingsView.vue
