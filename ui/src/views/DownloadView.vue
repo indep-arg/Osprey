@@ -14,8 +14,8 @@ import { api, type Snapshot } from "../lib/api";
 import { t, tn } from "../lib/i18n";
 import { checkForUpdates, store } from "../lib/store";
 import LogPanel from "../components/LogPanel.vue";
-import ProgressBar from "../components/ProgressBar.vue";
-import QueueCard from "../components/QueueCard.vue";
+import QueueBar from "../components/QueueBar.vue";
+import QueueRow from "../components/QueueRow.vue";
 
 const props = defineProps<{ snap: Snapshot }>();
 
@@ -33,7 +33,6 @@ function fitLane(el: Element | ComponentPublicInstance | null) {
 
 const queue = computed(() => props.snap.queue);
 const total = computed(() => queue.value.items.length);
-const compact = computed(() => total.value >= 5);
 
 // Failed links are counted separately, so a queue where nothing worked
 // never says "All done.".
@@ -95,7 +94,7 @@ const canUpdateTools = computed(() => !queue.value.usesTools && props.snap.setup
 </script>
 
 <template>
-  <div class="download page">
+  <div class="queue page">
     <!-- Notices are inside the page, aligned with the content below. -->
     <div v-if="snap.appUpdate" class="notice update">
       <Sparkles />
@@ -132,8 +131,8 @@ const canUpdateTools = computed(() => !queue.value.usesTools && props.snap.setup
       </p>
     </div>
     <div v-else :ref="fitLane" class="list-scroll">
-      <TransitionGroup name="list" tag="div" class="list" :class="{ compact }">
-        <QueueCard v-for="item in queue.items" :key="item.id" :item="item" :compact="compact" />
+      <TransitionGroup name="list" tag="div" class="list">
+        <QueueRow v-for="item in queue.items" :key="item.id" :item="item" />
       </TransitionGroup>
     </div>
 
@@ -141,14 +140,15 @@ const canUpdateTools = computed(() => !queue.value.usesTools && props.snap.setup
       <div v-if="total > 0" class="progress">
         <span class="summary" :class="summaryTone">{{ summary }}</span>
         <!-- No bar until the queue has started. -->
-        <ProgressBar
-          v-if="queue.running || queue.done > 0"
-          thin
+        <QueueBar
+          v-if="queue.running || queue.done > 0 || queue.fraction > 0"
           :label="summary"
-          :danger="queue.failed > 0 && queue.failed === total"
-          :value="queue.fraction"
+          :done="queue.fraction"
+          :failed="queue.failed / total"
+          :complete="queue.done === total && queue.failed === 0"
         />
       </div>
+      <p v-if="queue.problem" class="problem danger-text">{{ queue.problem }}</p>
       <div class="actions">
         <button v-if="queue.running" class="btn stop" @click="api.queue('stop')">
           <Square /> {{ queue.recording ? t("Stop and save") : t("Stop") }}
@@ -167,12 +167,16 @@ const canUpdateTools = computed(() => !queue.value.usesTools && props.snap.setup
           <FolderOpen /> {{ t("Open downloads") }}
         </button>
         <button v-if="queue.hasFinished" class="btn" @click="api.queue('clear')">
-          <Trash2 /> {{ t("Remove finished items") }}
+          <Trash2 /> {{ t("Clear finished") }}
         </button>
-        <span v-if="queue.problem" class="problem danger-text">{{ queue.problem }}</span>
         <span class="spacer" />
-        <button class="btn btn-ghost" :class="{ active: showLog }" @click="showLog = !showLog">
-          <ListTree /> {{ showLog ? t("Hide activity") : t("Show activity") }}
+        <button
+          class="btn btn-ghost"
+          :class="{ active: showLog }"
+          :aria-expanded="showLog"
+          @click="showLog = !showLog"
+        >
+          <ListTree /> {{ t("Activity") }}
         </button>
       </div>
       <div v-if="showLog" class="log">
@@ -186,12 +190,11 @@ const canUpdateTools = computed(() => !queue.value.usesTools && props.snap.setup
 </template>
 
 <style scoped>
-.download {
+.queue {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
   height: 100%;
-  padding-bottom: 20px;
 }
 .update {
   --tone: var(--accent);
@@ -231,14 +234,33 @@ const canUpdateTools = computed(() => !queue.value.usesTools && props.snap.setup
   position: relative;
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--border);
+  padding: 1px 0;
   border-radius: var(--radius-l);
-  background: var(--surface);
   box-shadow: var(--shadow);
   overflow: hidden;
 }
-.list > :deep(* + *) {
-  border-top: 1px solid var(--border);
+/* The border's top and bottom, with the corners. They keep their size:
+   WebKitGTK can leave old corners behind on a rounded box that grows. */
+.list::before,
+.list::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  right: 0;
+  left: 0;
+  height: var(--radius-l);
+  border: 1px solid var(--border-solid);
+  pointer-events: none;
+}
+.list::before {
+  top: 0;
+  border-bottom: 0;
+  border-radius: var(--radius-l) var(--radius-l) 0 0;
+}
+.list::after {
+  bottom: 0;
+  border-top: 0;
+  border-radius: 0 0 var(--radius-l) var(--radius-l);
 }
 .footer {
   display: flex;
@@ -252,8 +274,9 @@ const canUpdateTools = computed(() => !queue.value.usesTools && props.snap.setup
   gap: 8px;
 }
 .summary {
-  font-size: 13px;
+  font-size: var(--text-s);
   font-weight: 500;
+  line-height: 18px;
   font-variant-numeric: tabular-nums;
 }
 .summary.muted {
@@ -266,12 +289,13 @@ const canUpdateTools = computed(() => !queue.value.usesTools && props.snap.setup
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 .problem {
-  font-size: 13px;
+  font-size: var(--text-s);
+  line-height: 18px;
 }
 .log {
-  height: 170px;
+  height: 168px;
 }
 </style>

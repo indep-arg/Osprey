@@ -21,7 +21,7 @@ use tr::tr;
 
 use crate::engine::{self, Options, Outcome};
 use crate::explain;
-use crate::leftovers::Leftovers;
+use crate::leftovers::{self, Leftovers};
 use crate::live;
 use crate::log::Level;
 use crate::process;
@@ -64,11 +64,22 @@ pub struct Progress {
     pub done: bool,
 }
 
+impl Progress {
+    /// From 0 to 1, when the total is known.
+    pub fn fraction(&self) -> Option<f32> {
+        let total = self.total.filter(|total| *total > 0)?;
+        Some((self.downloaded as f64 / total as f64).min(1.0) as f32)
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Finish {
     Completed,
     /// Exit 101: the download limit or `--break-on-existing` was reached.
     StoppedAsConfigured,
+    /// The file is complete, but the thumbnail couldn't be put in it (the
+    /// file was reported with [`Event::File`]).
+    WithoutThumbnail,
     Cancelled,
     /// A live recording was stopped and what it got was saved (the file
     /// was reported with [`Event::File`]).
@@ -258,6 +269,7 @@ pub fn run(
     // Where each stream is written, which a stopped recording is saved
     // from.
     let mut destinations: Vec<PathBuf> = Vec::new();
+    let mut thumbnail = ThumbnailWatch::default();
     let mut drain_until = None;
     loop {
         // What was already in the pipes when Stop came is still read, up to
@@ -283,6 +295,7 @@ pub fn run(
         if let Some(name) = postprocessor_finished(&line) {
             leftovers.finished(name);
         }
+        thumbnail.note(&line);
         if let Some(event) = parse_line(&line) {
             match &event {
                 Event::Log(Level::Error, message) => last_error = Some(message.clone()),
@@ -329,9 +342,17 @@ pub fn run(
         match code.map(engine::classify_exit) {
             Some(Outcome::Completed) => Finish::Completed,
             Some(Outcome::StoppedAsConfigured) => Finish::StoppedAsConfigured,
-            Some(Outcome::Failed(code)) => Finish::Failed(
-                last_error.unwrap_or_else(|| tr!("yt-dlp exited with code {code}.", code)),
-            ),
+            Some(Outcome::Failed(code)) => match thumbnail.finished_file(options.ignore_errors) {
+                Some(file) => {
+                    let path = file.display().to_string();
+                    leftovers.saved(&path);
+                    emit(Event::File(path));
+                    Finish::WithoutThumbnail
+                }
+                None => Finish::Failed(
+                    last_error.unwrap_or_else(|| tr!("yt-dlp exited with code {code}.", code)),
+                ),
+            },
             // Killed by a signal, or the process vanished.
             None => {
                 Finish::Failed(last_error.unwrap_or_else(|| tr!("yt-dlp stopped unexpectedly.")))
@@ -357,6 +378,52 @@ pub fn run(
         ));
     }
     emit(Event::Finished(finish));
+}
+
+/// Tells a run that only failed to embed the thumbnail from one that failed
+/// to download. yt-dlp ends both with an error and reports no file for
+/// either.
+#[derive(Debug, Default)]
+struct ThumbnailWatch {
+    embedding: bool,
+    failed: bool,
+    other_errors: bool,
+    /// The playlist still had videos after the current one.
+    more_videos: bool,
+    file: Option<PathBuf>,
+}
+
+impl ThumbnailWatch {
+    fn note(&mut self, line: &str) {
+        let (_, rest) = split_stream(line);
+        if let Some((status, name)) = rest
+            .strip_prefix(POSTPROCESS)
+            .and_then(|rest| rest.split_once('|'))
+        {
+            self.embedding = status == "started" && name == "EmbedThumbnail";
+        } else if let Some(error) = line.strip_prefix("ERROR:") {
+            if self.embedding && error.trim_start().starts_with("Postprocessing:") {
+                self.failed = true;
+            } else {
+                self.other_errors = true;
+            }
+            self.embedding = false;
+        } else if let Some((item, count)) = line
+            .strip_prefix("[download] Downloading item ")
+            .and_then(|rest| rest.split_once(" of "))
+        {
+            self.more_videos = item != count;
+        } else if let Some(file) = leftovers::file_in_use(line) {
+            self.file = Some(file);
+        }
+    }
+
+    /// The downloaded file, when the thumbnail is all that went wrong.
+    /// Without `ignore_errors` yt-dlp leaves the rest of a playlist.
+    fn finished_file(self, ignore_errors: bool) -> Option<PathBuf> {
+        let complete = self.failed && !self.other_errors && (ignore_errors || !self.more_videos);
+        self.file.filter(|file| complete && file.is_file())
+    }
 }
 
 /// `[osprey-pp] finished|ExtractAudio`: the postprocessor's file is
@@ -466,6 +533,39 @@ fn parse_postprocess(rest: &str) -> Option<Event> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Lines recorded from a real .avi download.
+    #[test]
+    fn a_file_whose_thumbnail_failed_is_still_a_finished_file() {
+        let dir = crate::testing::tempdir();
+        let file = dir.join("Bunny [1].avi");
+        std::fs::write(&file, "video").unwrap();
+        let run = |extra: &[&str], ignore_errors: bool| {
+            let mut watch = ThumbnailWatch::default();
+            for line in extra {
+                watch.note(line);
+            }
+            watch.note(&format!("[download] Destination: {}", file.display()));
+            watch.note("[osprey-pp] finished|VideoRemuxer");
+            watch.note("[osprey-pp] started|EmbedThumbnail");
+            watch.note(
+                "ERROR: Postprocessing: Supported filetypes for thumbnail embedding are: mp3, mkv/mka",
+            );
+            watch.finished_file(ignore_errors)
+        };
+        assert_eq!(run(&[], false), Some(file.clone()));
+        assert_eq!(run(&["ERROR: something else"], false), None);
+        let first = ["[download] Downloading item 1 of 2"];
+        assert_eq!(run(&first, false), None);
+        assert_eq!(run(&first, true), Some(file.clone()));
+
+        let mut converting = ThumbnailWatch::default();
+        converting.note(&format!("[download] Destination: {}", file.display()));
+        converting.note("[osprey-pp] started|VideoConvertor");
+        converting.note("ERROR: Postprocessing: Conversion failed!");
+        assert_eq!(converting.finished_file(false), None);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
 
     /// Lines recorded from real runs of the bundled yt-dlp.
     #[test]

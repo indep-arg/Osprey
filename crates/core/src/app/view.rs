@@ -93,6 +93,14 @@ pub struct ItemView {
     /// download.
     pub path: Option<String>,
     pub error: Option<String>,
+    /// Queued, but stopped before, and nothing is about to go on with it.
+    pub paused: bool,
+    /// How far it was, from 0 to 1, when its size was known.
+    pub paused_at: Option<f32>,
+    /// Completed, but the file couldn't hold the thumbnail.
+    pub without_thumbnail: bool,
+    /// A browser's cookies would solve what failed.
+    pub needs_cookies: bool,
     /// It is the live stream being recorded.
     pub live: bool,
 }
@@ -277,7 +285,10 @@ fn queue(queue: &Queue) -> QueueView {
     QueueView {
         items: items
             .iter()
-            .map(|i| item(i, queue.recording() && queue.current() == Some(i.id)))
+            .map(|i| {
+                let live = queue.recording() && queue.current() == Some(i.id);
+                item(i, live, queue.running())
+            })
             .collect(),
         input: queue.url_input().to_string(),
         problem: queue.problem().map(str::to_string),
@@ -296,7 +307,7 @@ fn queue(queue: &Queue) -> QueueView {
     }
 }
 
-fn item(item: &QueueItem, live: bool) -> ItemView {
+fn item(item: &QueueItem, live: bool, running: bool) -> ItemView {
     let meta = match &item.meta {
         MetaState::Ready(meta) => Some(meta),
         _ => None,
@@ -344,6 +355,11 @@ fn item(item: &QueueItem, live: bool) -> ItemView {
         progress,
         path,
         error,
+        paused: item.status == ItemStatus::Queued
+            && (item.held || (item.paused.is_some() && !running)),
+        paused_at: item.paused.and_then(|p| p.fraction()),
+        without_thumbnail: item.without_thumbnail,
+        needs_cookies: item.needs_cookies(),
         live,
     }
 }
@@ -550,6 +566,9 @@ mod tests {
         assert_eq!(json["queue"]["items"][0]["status"], "queued");
         assert_eq!(json["queue"]["items"][0]["lookup"], "fetching");
         assert_eq!(json["queue"]["items"][0]["kind"], "video");
+        assert_eq!(json["queue"]["items"][0]["paused"], false);
+        assert_eq!(json["queue"]["items"][0]["needsCookies"], false);
+        assert_eq!(json["queue"]["items"][0]["withoutThumbnail"], false);
         assert_eq!(json["queue"]["hasQueued"], true);
         assert_eq!(json["queue"]["usesTools"], true);
         assert_eq!(json["setup"]["components"][0]["name"], "yt-dlp");

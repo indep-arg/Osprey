@@ -4,7 +4,7 @@
 // tests/translations.rs in crates/core finds these calls, so the text must
 // be a plain string literal.
 
-import { shallowRef } from "vue";
+import { ref, shallowRef } from "vue";
 
 export interface Catalog {
   /** gettext's Plural-Forms expression, C syntax over n. */
@@ -17,9 +17,12 @@ type Params = Record<string, string | number>;
 
 // Reactive, so changing the language re-renders every t() call.
 const catalog = shallowRef<Catalog | null>(null);
+/** The interface's language, for writing numbers. */
+export const language = ref("en");
 let pluralIndex: (n: number) => number = (n) => (n === 1 ? 0 : 1);
 
-export function setCatalog(next: Catalog | null) {
+export function setCatalog(next: Catalog | null, code: string) {
+  language.value = code;
   pluralIndex = next ? compilePlural(next.plural) : (n) => (n === 1 ? 0 : 1);
   catalog.value = next;
 }

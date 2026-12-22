@@ -5,7 +5,7 @@
 import { computed, ref } from "vue";
 import { Check, CircleCheck, CircleX, Copy, Download, LoaderCircle, TriangleAlert } from "@lucide/vue";
 import { api, type Component, type Snapshot } from "../lib/api";
-import { amount, fraction } from "../lib/format";
+import { amount, fraction, percent } from "../lib/format";
 import { t, tn } from "../lib/i18n";
 import { store } from "../lib/store";
 import logo from "../assets/logo.svg";
@@ -137,6 +137,15 @@ const busyText = computed(() => {
   }
 });
 
+const transferred = computed(() => {
+  const transfer = setup.value.transfer;
+  if (!transfer) return "";
+  const size = amount(transfer.received, transfer.total);
+  return transfer.total
+    ? `${size} · ${percent(fraction(transfer.received, transfer.total))}`
+    : size;
+});
+
 const welcomeStep = computed(() =>
   t("Step {step} of {total}: getting {component}...", {
     step: setup.value.welcomeStep,
@@ -167,7 +176,7 @@ async function copyDiagnostics() {
         <div class="line">
           <span class="caption">{{ welcomeStep }}</span>
           <span v-if="setup.transfer" class="caption muted numbers">
-            {{ amount(setup.transfer.received, setup.transfer.total) }}
+            {{ transferred }}
           </span>
         </div>
         <ProgressBar :value="setup.welcomeFraction" :label="welcomeStep" />
@@ -287,7 +296,7 @@ async function copyDiagnostics() {
       <div class="line">
         <span class="caption file selectable">{{ setup.transfer.file }}</span>
         <span class="caption muted numbers">
-          {{ amount(setup.transfer.received, setup.transfer.total) }}
+          {{ transferred }}
         </span>
       </div>
       <ProgressBar
