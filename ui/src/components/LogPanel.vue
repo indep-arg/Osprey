@@ -46,7 +46,7 @@ watch(
   background: var(--inset);
   font-family: var(--mono);
   font-size: 12px;
-  line-height: 1.6;
+  line-height: 20px;
 }
 .nothing {
   color: var(--faint);
@@ -64,6 +64,7 @@ watch(
   color: var(--faint);
   text-transform: uppercase;
   font-size: var(--text-xs);
+  line-height: var(--line-xs);
   letter-spacing: 0.04em;
 }
 .text {

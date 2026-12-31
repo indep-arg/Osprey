@@ -57,6 +57,7 @@ async function open(which: "website" | "report") {
 }
 h1 {
   font-size: var(--text-3xl);
+  line-height: var(--line-3xl);
   font-weight: 700;
   letter-spacing: -0.02em;
 }
@@ -67,6 +68,7 @@ h1 {
 }
 .version {
   font-size: 16px;
+  line-height: var(--line-l);
 }
 .links {
   display: flex;

@@ -115,6 +115,9 @@ function paste(event: ClipboardEvent) {
   display: flex;
   align-items: center;
   flex: none;
+  /* The line goes outside the height: it is 0.67px at 150% scaling, which
+     would leave everything in the bar between two pixels. */
+  box-sizing: content-box;
   height: var(--header-height);
   padding: 0 12px;
   border-bottom: 1px solid var(--border);
@@ -158,6 +161,7 @@ function paste(event: ClipboardEvent) {
 }
 .title {
   font-size: var(--text-l);
+  line-height: var(--line-l);
   font-weight: 600;
   text-align: center;
 }
@@ -198,6 +202,7 @@ function paste(event: ClipboardEvent) {
 .link-field input {
   flex: 1;
   min-width: 0;
+  padding: 0;
   border: none;
   outline: none;
   background: transparent;

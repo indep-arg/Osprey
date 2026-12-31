@@ -824,6 +824,7 @@ section {
   background: transparent;
   color: var(--muted);
   font-size: var(--text-s);
+  line-height: var(--line-s);
   text-align: left;
   white-space: nowrap;
   overflow: hidden;
@@ -914,7 +915,7 @@ section {
   background: var(--surface-2);
   font-family: var(--mono);
   font-size: 12px;
-  line-height: 1.7;
+  line-height: 20px;
 }
 .entries p {
   font-family: var(--font);

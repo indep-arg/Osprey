@@ -222,6 +222,7 @@ onBeforeUnmount(close);
   padding: 0 8px 0 10px;
   gap: 6px;
   font-size: var(--text-s);
+  line-height: var(--line-s);
 }
 .value {
   overflow: hidden;

@@ -343,6 +343,7 @@ async function copyDiagnostics() {
 }
 .welcome h1 {
   font-size: var(--text-3xl);
+  line-height: var(--line-3xl);
   font-weight: 700;
   letter-spacing: -0.015em;
 }
@@ -388,9 +389,6 @@ async function copyDiagnostics() {
 }
 .intro p {
   flex: 1;
-}
-.component {
-  min-height: 52px;
 }
 .mark {
   display: grid;

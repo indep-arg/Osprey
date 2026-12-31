@@ -393,6 +393,7 @@ async function copy() {
 }
 .running .title {
   font-size: var(--text-l);
+  line-height: var(--line-l);
 }
 .state {
   display: flex;

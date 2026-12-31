@@ -218,6 +218,7 @@ const canUpdateTools = computed(() => !queue.value.usesTools && props.snap.setup
 .empty h2 {
   margin-bottom: 2px;
   font-size: var(--text-2xl);
+  line-height: var(--line-2xl);
   font-weight: 600;
   letter-spacing: -0.015em;
 }

@@ -24,6 +24,7 @@ All notable changes to Osprey are listed here, newest first. The format follows 
 - Stopping a live recording no longer starts the next link when the recording couldn't be saved.
 - Retry on a link that needs a sign-in uses the browser chosen in Settings since it was added.
 - Warnings and errors in the activity log have their own colors again on the Download screen.
+- Buttons, dropdowns, switches and rows line up exactly on screens scaled to 150%.
 
 ### Security
 
