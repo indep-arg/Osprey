@@ -9,6 +9,7 @@ import { addLinks, canOpen, navigate, store } from "../lib/store";
 import MainMenu from "./MainMenu.vue";
 
 const menuOpen = ref(store.dev.menu);
+const menuButton = ref<HTMLButtonElement>();
 const linkPlaceholder = computed(() => {
   const clipboard = store.clipboardOffer;
   return !store.input.trim() && clipboard ? clipboard : t("Paste a video or playlist link...");
@@ -53,7 +54,7 @@ function paste(event: ClipboardEvent) {
 </script>
 
 <template>
-  <header class="header">
+  <header class="header" :class="{ main: store.page === 'download' }">
     <div class="side">
       <!-- Hidden, not disabled, when there is nowhere to go back to. -->
       <button
@@ -91,6 +92,7 @@ function paste(event: ClipboardEvent) {
 
     <div class="side end">
       <button
+        ref="menuButton"
         class="icon-btn"
         :class="{ active: menuOpen }"
         :title="t('Menu')"
@@ -102,7 +104,7 @@ function paste(event: ClipboardEvent) {
         <Menu />
       </button>
     </div>
-    <MainMenu v-if="menuOpen" @close="menuOpen = false" />
+    <MainMenu v-if="menuOpen" :button="menuButton" @close="menuOpen = false" />
   </header>
 </template>
 
@@ -113,6 +115,9 @@ function paste(event: ClipboardEvent) {
   display: flex;
   align-items: center;
   flex: none;
+  /* The line goes outside the height: it is 0.67px at 150% scaling, which
+     would leave everything in the bar between two pixels. */
+  box-sizing: content-box;
   height: var(--header-height);
   padding: 0 12px;
   border-bottom: 1px solid var(--border);
@@ -129,22 +134,41 @@ function paste(event: ClipboardEvent) {
 .center {
   flex: 1;
   min-width: 0;
-  max-width: calc(var(--page-width) - 48px);
+  max-width: calc(var(--page-width) - 24px);
   margin: 0 auto;
   padding: 0 12px;
 }
+/* Too narrow for the menu to fit beside the page's column: the field starts
+   where the list does and the menu ends where it does. */
+@media (max-width: 967px) {
+  .main {
+    /* The same gutters as the screen below, where scrollbars take room. */
+    overflow: hidden;
+    scrollbar-gutter: stable both-edges;
+    padding: 0;
+    --edge: max(24px, calc((100% - var(--page-width)) / 2 + 24px));
+  }
+  .main .side:not(.end) {
+    display: none;
+  }
+  .main .center {
+    margin: 0 0 0 var(--edge);
+    padding: 0;
+  }
+  .main .side.end {
+    margin-right: var(--edge);
+  }
+}
 .title {
   font-size: var(--text-l);
+  line-height: var(--line-l);
   font-weight: 600;
   text-align: center;
-}
-.link .btn {
-  height: 38px;
 }
 .link {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 .link-field {
   display: flex;
@@ -152,10 +176,10 @@ function paste(event: ClipboardEvent) {
   flex: 1;
   gap: 10px;
   min-width: 0;
-  height: 38px;
+  height: 36px;
   padding: 0 12px;
   border: 1px solid var(--control-border);
-  border-radius: var(--radius-m);
+  border-radius: var(--radius-s);
   background: var(--inset);
   cursor: text;
   transition:
@@ -178,6 +202,7 @@ function paste(event: ClipboardEvent) {
 .link-field input {
   flex: 1;
   min-width: 0;
+  padding: 0;
   border: none;
   outline: none;
   background: transparent;

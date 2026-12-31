@@ -2,10 +2,16 @@
 //! what to do about it. yt-dlp's own message stays in the activity log; the
 //! explanation is what the item's card shows.
 
+use std::collections::HashSet;
+use std::sync::OnceLock;
+
 use tr::tr;
+
+use crate::i18n;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Problem {
+    CookiesUnreadable,
     NotABot,
     WrongPassword,
     PasswordNeeded,
@@ -30,6 +36,12 @@ enum Problem {
 /// and an HTTP code says more than the "Unable to download webpage" around
 /// it.
 const RULES: &[(Problem, &[&str])] = &[
+    // "Could not copy Chrome cookie database", "could not find firefox cookies
+    // database in ..." and "Failed to decrypt with DPAPI" (yt-dlp's cookies.py).
+    (
+        Problem::CookiesUnreadable,
+        &["cookie database", "cookies database", "decrypt with dpapi"],
+    ),
     (Problem::NotABot, &["not a bot"]),
     (
         Problem::WrongPassword,
@@ -138,12 +150,58 @@ fn classify(error: &str) -> Option<Problem> {
 /// Flatpak, which can neither read browser cookies nor update yt-dlp, so
 /// the advice there is different.
 pub fn explain(error: &str, bundled_tools: bool) -> Option<String> {
-    let text = match classify(error)? {
+    Some(advice(classify(error)?, bundled_tools))
+}
+
+/// `reason` is one of the explanations that a browser's cookies, or another
+/// browser's, solve. It compares the text because the saved queue keeps only
+/// that, in the language the interface had then.
+pub fn asks_for_cookies(reason: &str) -> bool {
+    static REASONS: OnceLock<HashSet<String>> = OnceLock::new();
+    // Up to 0.10.1 the texts ended by saying where the setting is.
+    const EARLIER_ENDINGS: [&str; 2] = [
+        ": Settings, Advanced options, Signing in.",
+        ": Ajustes, Opciones avanzadas, Inicio de sesión.",
+    ];
+    let reason = EARLIER_ENDINGS
+        .iter()
+        .find_map(|ending| reason.strip_suffix(ending))
+        .map_or_else(|| reason.to_string(), |start| format!("{start}."));
+    REASONS
+        .get_or_init(|| {
+            let mut reasons: HashSet<String> = SOLVED_BY_COOKIES.map(String::from).into();
+            for language in i18n::LANGUAGES {
+                if let Some(mut catalog) = i18n::export(language.code) {
+                    reasons.extend(
+                        SOLVED_BY_COOKIES
+                            .iter()
+                            .filter_map(|text| catalog.single.remove(*text)),
+                    );
+                }
+            }
+            reasons
+        })
+        .contains(&reason)
+}
+
+/// The English texts of [`advice`] for a missing sign-in.
+const SOLVED_BY_COOKIES: [&str; 4] = [
+    "Osprey couldn't read that browser's cookies. Pick another browser: Firefox works best, and recent versions of Chrome and Edge can't be read on Windows.",
+    "YouTube wants to make sure you're not a bot. Use the cookies of a browser where you're signed in to YouTube.",
+    "Only the channel's members can watch this video. Use the cookies of a browser where you're signed in with a member account.",
+    "This video needs you signed in (it's private or age-restricted). Use the cookies of a browser where you're signed in.",
+];
+
+fn advice(problem: Problem, bundled_tools: bool) -> String {
+    match problem {
+        Problem::CookiesUnreadable => tr!(
+            "Osprey couldn't read that browser's cookies. Pick another browser: Firefox works best, and recent versions of Chrome and Edge can't be read on Windows."
+        ),
         Problem::NotABot if bundled_tools => {
             tr!("YouTube wants to make sure you're not a bot. Wait a while and try again.")
         }
         Problem::NotABot => tr!(
-            "YouTube wants to make sure you're not a bot. Use the cookies of a browser where you're signed in to YouTube: Settings, Advanced options, Signing in."
+            "YouTube wants to make sure you're not a bot. Use the cookies of a browser where you're signed in to YouTube."
         ),
         Problem::WrongPassword => tr!(
             "The video password isn't right. Check it in Settings, Advanced options, Signing in, and add the link again."
@@ -155,13 +213,13 @@ pub fn explain(error: &str, bundled_tools: bool) -> Option<String> {
             "Only the channel's members can watch this video. The Flatpak can't read your browser's cookies to sign in; the portable version can."
         ),
         Problem::MembersOnly => tr!(
-            "Only the channel's members can watch this video. Use the cookies of a browser where you're signed in with a member account: Settings, Advanced options, Signing in."
+            "Only the channel's members can watch this video. Use the cookies of a browser where you're signed in with a member account."
         ),
         Problem::SignIn if bundled_tools => tr!(
             "This video needs you signed in (it's private or age-restricted). The Flatpak can't read your browser's cookies to sign in; the portable version can."
         ),
         Problem::SignIn => tr!(
-            "This video needs you signed in (it's private or age-restricted). Use the cookies of a browser where you're signed in: Settings, Advanced options, Signing in."
+            "This video needs you signed in (it's private or age-restricted). Use the cookies of a browser where you're signed in."
         ),
         Problem::GeoBlocked => tr!("This video isn't available in your country."),
         Problem::NotStarted => tr!(
@@ -191,8 +249,7 @@ pub fn explain(error: &str, bundled_tools: bool) -> Option<String> {
         Problem::Offline => {
             tr!("Couldn't reach the site. Check your internet connection and try again.")
         }
-    };
-    Some(text)
+    }
 }
 
 #[cfg(test)]
@@ -203,6 +260,14 @@ mod tests {
     #[test]
     fn common_errors_are_recognised() {
         let cases = [
+            (
+                "could not find firefox cookies database in '/home/u/.mozilla/firefox/work'",
+                Problem::CookiesUnreadable,
+            ),
+            (
+                "Could not copy Chrome cookie database. See  https://github.com/yt-dlp/yt-dlp/issues/7271  for more info",
+                Problem::CookiesUnreadable,
+            ),
             (
                 "[youtube] dQw4w9WgXcQ: Sign in to confirm you're not a bot. Use --cookies-from-browser or --cookies for the authentication.",
                 Problem::NotABot,
@@ -318,6 +383,28 @@ mod tests {
         let flatpak = explain(bot, true).unwrap();
         assert!(portable.contains("cookies"), "{portable}");
         assert!(!flatpak.contains("cookies"), "{flatpak}");
+
+        for problem in [
+            Problem::CookiesUnreadable,
+            Problem::NotABot,
+            Problem::MembersOnly,
+            Problem::SignIn,
+        ] {
+            assert!(asks_for_cookies(&advice(problem, false)));
+        }
+        // Saved in the queue by 0.10.1.
+        for earlier in [
+            "YouTube wants to make sure you're not a bot. Use the cookies of a browser where you're signed in to YouTube: Settings, Advanced options, Signing in.",
+            "YouTube quiere asegurarse de que no eres un bot. Usa las cookies de un navegador donde hayas iniciado sesión en YouTube: Ajustes, Opciones avanzadas, Inicio de sesión.",
+        ] {
+            assert!(asks_for_cookies(earlier), "{earlier}");
+        }
+        // Every text in each language.
+        let spanish = i18n::export("es").unwrap();
+        for text in SOLVED_BY_COOKIES {
+            assert!(asks_for_cookies(&spanish.single[text]));
+        }
+        assert!(!asks_for_cookies(&flatpak));
 
         let forbidden = "HTTP Error 403: Forbidden";
         assert!(

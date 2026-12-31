@@ -9,6 +9,8 @@ import type { Catalog } from "./i18n";
 export interface Choice {
   key: string;
   label: string;
+  /** A line above it in the dropdown. */
+  divided?: boolean;
 }
 
 export interface Progress {
@@ -35,11 +37,21 @@ export interface Item {
   /** The qualities worth offering for this video (keys of `quality`). */
   qualities: string[];
   bestResolution: string | null;
+  /** What the chosen quality gets for this video, when it is known. */
+  resolution: string | null;
   status: "queued" | "downloading" | "completed" | "failed";
   progress: Progress | null;
   path: string | null;
   error: string | null;
+  /** Queued, but stopped before. */
+  paused: boolean;
+  pausedAt: number | null;
+  withoutThumbnail: boolean;
+  /** A browser's cookies would solve what failed. */
+  needsCookies: boolean;
   live: boolean;
+  /** Running, but being stopped. */
+  stopping: boolean;
 }
 
 export interface QueueState {
@@ -150,6 +162,9 @@ export type QueueAction =
   | "folder"
   | "remove"
   | "retry"
+  | "stop_item"
+  | "resume"
+  | "cookies"
   | "kind"
   | "quality"
   | "copy"

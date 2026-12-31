@@ -64,7 +64,7 @@ The same Setup screen chooses which yt-dlp builds to use. **Nightly**, the defau
 
 Works on any site yt-dlp supports. On the Download screen, paste one link or several (separated by spaces or new lines). A link you copied elsewhere appears in gray in the empty box when you switch to Osprey; press Add to queue it, or type another link instead. It's only queued when you press Add, and one you clear isn't put back. Each link is looked up and gets a row in the queue, where you can pick its format and quality until it starts.
 
-Press Download and they run one at a time; the row of the one downloading fills as it goes. A finished link can open its file or show it in its folder, any link can copy its address, and a failed one says why, with Retry under it. Stop also stops the FFmpeg that yt-dlp may have started, and keeps the partial file so starting again resumes it. Closing the window does the same.
+Press Download and they run one at a time; the row of the one downloading fills as it goes, and its pause button stops just that one while the rest go on. A finished link can open its file or show it in its folder, any link can copy its address, and a failed one says why, with Retry next to it. If a site wants you signed in, pick your browser right there under "Use cookies from...". Stop also stops the FFmpeg that yt-dlp may have started, and keeps the partial file so starting again resumes it. Closing the window does the same.
 
 Subtitles, thumbnails, SponsorBlock, file naming and everything else that isn't in the link's row lives in **Settings** (in the ☰ menu), and applies to whatever you queue next; links already in the queue keep what they were queued with. Anything yt-dlp would refuse (an empty custom format string, an invalid SponsorBlock category list, a malformed speed limit) is caught before yt-dlp is started: that link is marked failed with the reason, the rest of the queue carries on, and Retry runs it again once it's fixed.
 
@@ -109,7 +109,7 @@ If the SponsorBlock server can't be reached, yt-dlp fails the download instead o
 - **A download just fails**:
   1. Read its row. For the common problems (a site that wants you signed in or checks you're not a bot, a region lock, too many requests, a removed video, a full disk) it says what happened and what to do; yt-dlp's own message is in the activity log.
   2. Make sure yt-dlp is up to date: ☰, "Setup and updates", "Check for updates".
-  3. Open Settings, "Advanced options", turn on Verbose, and read what yt-dlp actually says under "Show activity" on the Download screen.
+  3. Open Settings, "Advanced options", turn on Verbose, and read what yt-dlp actually says under "Activity" on the Download screen.
   4. Often it's a region lock or a site that wants a login. For a login, pick your browser in Settings, "Advanced options", "Signing in" (Firefox works best). Chromium browsers may need to be closed first, and recent ones on Windows can't be read at all.
 - **Reporting a bug**: ☰, "Setup and updates", "Copy diagnostic information" copies the versions of Osprey and its tools, the system and how the app was installed, to paste into the report. It holds no folders, links or user names.
 - **Windows SmartScreen warns on first run**: the app isn't code signed yet. Choose "More info", then "Run anyway".

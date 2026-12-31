@@ -24,6 +24,17 @@
   --text-2xl: 23px;
   --text-3xl: 28px;
 
+  /* A line height for each size. Even numbers, so a line is a whole number
+     of pixels at 150% scaling too and what is centered beside it isn't
+     left between two. */
+  --line-xs: 16px;
+  --line-s: 18px;
+  --line-m: 20px;
+  --line-l: 22px;
+  --line-xl: 26px;
+  --line-2xl: 32px;
+  --line-3xl: 36px;
+
   --ease: cubic-bezier(0.23, 1, 0.32, 1);
   /* For things that move across the screen, not in or out. */
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
@@ -41,6 +52,8 @@
   /* Background of text fields and dropdowns. */
   --inset: #0c1118;
   --border: rgba(200, 220, 255, 0.075);
+  /* --border over --surface, for lines that overlap. */
+  --border-solid: #232b37;
   --border-strong: rgba(200, 220, 255, 0.15);
   /* At least 3:1 against the background (WCAG 1.4.11). */
   --control-border: #6b7686;
@@ -75,6 +88,7 @@
   --surface-3: #e2e8ef;
   --inset: #f8fafc;
   --border: rgba(18, 32, 52, 0.1);
+  --border-solid: #e7e9eb;
   --border-strong: rgba(18, 32, 52, 0.18);
   --control-border: #7a8595;
   --switch-off: #7a8595;
@@ -117,7 +131,7 @@ body {
   color: var(--text);
   font-family: var(--font);
   font-size: var(--text-m);
-  line-height: 1.45;
+  line-height: var(--line-m);
   -webkit-font-smoothing: antialiased;
   overflow: hidden;
   /* Text is only selectable where it's useful (see .selectable). */
@@ -190,6 +204,7 @@ img {
 
 .caption {
   font-size: var(--text-s);
+  line-height: var(--line-s);
 }
 
 .warning-text {
@@ -292,11 +307,13 @@ img {
   height: 42px;
   padding: 0 22px;
   font-size: var(--text-l);
+  line-height: var(--line-l);
 }
 .btn-small {
-  height: 30px;
+  height: 32px;
   padding: 0 12px;
   font-size: var(--text-s);
+  line-height: var(--line-s);
 }
 .btn-small:has(> svg:first-child) {
   padding-left: 10px;
@@ -349,9 +366,10 @@ img {
 }
 
 .section-title {
-  margin: 0 0 8px 2px;
+  margin: 0 0 8px;
   color: var(--muted);
   font-size: var(--text-s);
+  line-height: var(--line-s);
   font-weight: 600;
 }
 
@@ -363,7 +381,9 @@ img {
   display: flex;
   align-items: center;
   gap: 16px;
-  min-height: 52px;
+  /* Without the divider, which some rows have and others don't. */
+  box-sizing: content-box;
+  min-height: 36px;
   padding: 8px 16px;
 }
 .row-label {
@@ -373,6 +393,7 @@ img {
 .row-note {
   padding: 10px 16px 12px;
   font-size: var(--text-s);
+  line-height: var(--line-s);
   color: var(--muted);
 }
 
@@ -404,20 +425,6 @@ img {
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
-/* A choice that can no longer be changed: same size as the dropdown,
-   without the arrow. */
-.chip {
-  display: inline-flex;
-  align-items: center;
-  height: 28px;
-  padding: 0 10px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-s);
-  color: var(--muted);
-  font-size: var(--text-s);
-  white-space: nowrap;
-}
-
 /* Notices: a one-line message tinted by --tone. */
 .notice {
   display: flex;
@@ -428,6 +435,7 @@ img {
   border: 1px solid color-mix(in srgb, var(--tone) 30%, transparent);
   background: color-mix(in srgb, var(--tone) 8%, var(--surface));
   font-size: 13px;
+  line-height: var(--line-s);
 }
 .notice > svg {
   width: 16px;

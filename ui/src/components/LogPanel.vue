@@ -46,7 +46,7 @@ watch(
   background: var(--inset);
   font-family: var(--mono);
   font-size: 12px;
-  line-height: 1.6;
+  line-height: 20px;
 }
 .nothing {
   color: var(--faint);
@@ -55,6 +55,7 @@ watch(
 }
 .line {
   display: flex;
+  align-items: baseline;
   gap: 10px;
 }
 .tag {
@@ -63,8 +64,8 @@ watch(
   color: var(--faint);
   text-transform: uppercase;
   font-size: var(--text-xs);
+  line-height: var(--line-xs);
   letter-spacing: 0.04em;
-  padding-top: 1px;
 }
 .text {
   min-width: 0;
@@ -72,27 +73,27 @@ watch(
   white-space: pre-wrap;
   color: var(--muted);
 }
-.ok .tag,
-.success .tag {
+.line.ok .tag,
+.line.success .tag {
   color: var(--success);
 }
-.success .text {
+.line.success .text {
   color: var(--success);
 }
-.warn .tag,
-.warn .text {
+.line.warn .tag,
+.line.warn .text {
   color: var(--warning);
 }
-.error .tag,
-.error .text {
+.line.error .tag,
+.line.error .text {
   color: var(--danger);
 }
-.download .tag,
-.install .tag,
-.verify .tag {
+.line.download .tag,
+.line.install .tag,
+.line.verify .tag {
   color: var(--accent);
 }
-.download .text {
+.line.download .text {
   color: var(--text);
 }
 </style>

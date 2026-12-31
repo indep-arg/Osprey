@@ -4,7 +4,7 @@
 
 import { computed, reactive, watch } from "vue";
 import { api, type Fixed, type LogLine, type Snapshot } from "./api";
-import { setCatalog } from "./i18n";
+import { language, setCatalog } from "./i18n";
 
 export type Page = "download" | "setup" | "settings" | "about";
 
@@ -101,9 +101,9 @@ function take(snapshot: Snapshot) {
 /** Data that only changes with the language, including the translations. */
 export async function loadFixed() {
   const fixed = await api.fixed();
-  setCatalog(fixed.catalog);
+  setCatalog(fixed.catalog, fixed.language);
   store.fixed = fixed;
-  document.documentElement.lang = fixed.language;
+  document.documentElement.lang = language.value;
 }
 
 export async function start() {
@@ -191,9 +191,4 @@ export function isOn(key: string): boolean {
 
 export function choices(key: string) {
   return store.fixed?.choices[key] ?? [];
-}
-
-/** The label of a choice's option, in the interface's language. */
-export function choiceLabel(key: string, option: string): string {
-  return choices(key).find((choice) => choice.key === option)?.label ?? option;
 }

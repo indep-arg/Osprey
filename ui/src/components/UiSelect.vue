@@ -5,16 +5,25 @@ import { computed, nextTick, onBeforeUnmount, ref } from "vue";
 import { Check, ChevronDown } from "@lucide/vue";
 import type { Choice } from "../lib/api";
 
+// The list is a second root, so classes from outside go to the button by hand.
+defineOptions({ inheritAttrs: false });
 const props = defineProps<{
   modelValue: string;
   options: Choice[];
   small?: boolean;
   disabled?: boolean;
   label?: string;
+  /** Shown on the button instead of the chosen option's label. */
+  text?: string;
+  /** Lines the list up with the button's right edge. */
+  end?: boolean;
 }>();
 const emit = defineEmits<{ "update:modelValue": [value: string] }>();
 
 const open = ref(false);
+// The options as they were when the list opened. A lookup that ends meanwhile
+// can remove some, and the rest would move under the pointer.
+const shown = ref<Choice[]>([]);
 const active = ref(0);
 const button = ref<HTMLButtonElement>();
 const list = ref<HTMLElement>();
@@ -28,23 +37,30 @@ const place = ref({
 
 const current = computed(() => props.options.find((o) => o.key === props.modelValue));
 
+/** A length that ends on a whole pixel of the screen, at any scaling. */
+const snap = (length: number) =>
+  `${Math.round(length * window.devicePixelRatio) / window.devicePixelRatio}px`;
+
+// Placed from the list's real size, so call it once the list is there.
 function position() {
   const box = button.value?.getBoundingClientRect();
-  if (!box) return;
+  if (!box || !list.value) return;
   const gap = 6;
-  const wanted = Math.min(props.options.length * 36 + 12, 320);
+  const width = Math.max(list.value.offsetWidth, box.width);
+  const wanted = Math.min(list.value.scrollHeight + 2, 320);
+  const left = props.end ? box.right - width : box.left;
   const below = window.innerHeight - box.bottom - gap - 8;
   const above = box.top - gap - 8;
   // Open below if it fits, or if there is more room below than above.
   const down = below >= wanted || below >= above;
   const height = Math.max(120, Math.min(wanted, down ? below : above));
   place.value = {
-    left: `${Math.max(8, Math.min(box.left, window.innerWidth - box.width - 8))}px`,
-    top: down ? `${box.bottom + gap}px` : `${box.top - gap - height}px`,
+    left: snap(Math.max(8, Math.min(left, window.innerWidth - width - 8))),
+    top: snap(down ? box.bottom + gap : box.top - gap - height),
     minWidth: `${box.width}px`,
     maxHeight: `${height}px`,
     // Scale from the edge next to the button.
-    transformOrigin: down ? "top left" : "bottom left",
+    transformOrigin: `${down ? "top" : "bottom"} ${props.end ? "right" : "left"}`,
   };
 }
 
@@ -58,16 +74,19 @@ function close() {
 
 async function show() {
   if (props.disabled) return;
+  shown.value = props.options;
   active.value = Math.max(
     0,
     props.options.findIndex((o) => o.key === props.modelValue),
   );
-  position();
+  place.value = { ...place.value, maxHeight: "320px" };
   open.value = true;
   // Close on resize, scroll or blur, since the list doesn't follow the button.
   window.addEventListener("resize", close);
   window.addEventListener("scroll", close, true);
   window.addEventListener("blur", close);
+  await nextTick();
+  position();
   await nextTick();
   list.value?.querySelector<HTMLElement>(".active")?.scrollIntoView({ block: "nearest" });
 }
@@ -79,7 +98,7 @@ function pick(option: Choice) {
 }
 
 function step(by: number) {
-  const count = props.options.length;
+  const count = shown.value.length;
   active.value = (active.value + by + count) % count;
   void nextTick(() =>
     list.value?.querySelector<HTMLElement>(".active")?.scrollIntoView({ block: "nearest" }),
@@ -109,12 +128,12 @@ function key(event: KeyboardEvent) {
       break;
     case "End":
       event.preventDefault();
-      active.value = props.options.length - 1;
+      active.value = shown.value.length - 1;
       break;
     case "Enter":
     case " ":
       event.preventDefault();
-      pick(props.options[active.value]);
+      pick(shown.value[active.value]);
       break;
     case "Escape":
     case "Tab":
@@ -130,6 +149,7 @@ onBeforeUnmount(close);
   <button
     ref="button"
     type="button"
+    v-bind="$attrs"
     class="select"
     :class="{ small, open }"
     :disabled="disabled"
@@ -140,7 +160,7 @@ onBeforeUnmount(close);
     @click="open ? close() : show()"
     @keydown="key"
   >
-    <span class="value">{{ current?.label ?? modelValue }}</span>
+    <span class="value">{{ text ?? current?.label ?? modelValue }}</span>
     <ChevronDown class="arrow" />
   </button>
   <Teleport to="body">
@@ -148,10 +168,14 @@ onBeforeUnmount(close);
       <div v-if="open" class="select-layer" @mousedown.self="close">
         <div ref="list" class="select-list" :style="place" role="listbox">
           <div
-            v-for="(option, index) in options"
+            v-for="(option, index) in shown"
             :key="option.key"
             class="option"
-            :class="{ active: index === active, chosen: option.key === modelValue }"
+            :class="{
+              active: index === active,
+              chosen: option.key === modelValue,
+              divided: option.divided,
+            }"
             role="option"
             :aria-selected="option.key === modelValue"
             @mouseenter="active = index"
@@ -198,10 +222,11 @@ onBeforeUnmount(close);
 }
 .select.small {
   width: auto;
-  height: 28px;
-  padding: 0 6px 0 10px;
+  height: 32px;
+  padding: 0 8px 0 10px;
   gap: 6px;
-  font-size: 12.5px;
+  font-size: var(--text-s);
+  line-height: var(--line-s);
 }
 .value {
   overflow: hidden;
@@ -246,6 +271,18 @@ onBeforeUnmount(close);
   border-radius: var(--radius-s);
   white-space: nowrap;
   cursor: pointer;
+}
+.select-list .option.divided {
+  position: relative;
+  margin-top: 12px;
+}
+.select-list .option.divided::before {
+  content: "";
+  position: absolute;
+  top: -6px;
+  right: 0;
+  left: 0;
+  border-top: 1px solid var(--border);
 }
 .select-list .option.active {
   background: var(--tonal);

@@ -23,7 +23,7 @@ defineEmits<{ "update:modelValue": [value: boolean] }>();
   position: relative;
   flex: none;
   width: 44px;
-  height: 26px;
+  height: 24px;
   padding: 0;
   border: none;
   border-radius: 999px;
@@ -41,8 +41,8 @@ defineEmits<{ "update:modelValue": [value: boolean] }>();
 }
 .knob {
   position: absolute;
-  top: 3px;
-  left: 3px;
+  top: 2px;
+  left: 2px;
   width: 20px;
   height: 20px;
   border-radius: 50%;
@@ -51,6 +51,6 @@ defineEmits<{ "update:modelValue": [value: boolean] }>();
   transition: transform 0.2s var(--ease-in-out);
 }
 .on .knob {
-  transform: translateX(18px);
+  transform: translateX(20px);
 }
 </style>

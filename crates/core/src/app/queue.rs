@@ -14,8 +14,9 @@ use tr::tr;
 
 use super::log::Log;
 use super::task::Task;
-use crate::config::{self, Kind, Quality, Settings, valid_url};
+use crate::config::{self, Browser, Kind, Quality, Settings, valid_url};
 use crate::engine::{ThumbnailPlan, thumbnail_plan};
+use crate::explain;
 use crate::log::Level;
 use crate::metadata::{self, Metadata};
 use crate::provision::Paths;
@@ -29,10 +30,17 @@ pub enum Message {
     Clipboard(Option<String>),
     RemoveItem(u64),
     RetryItem(u64),
+    /// Stops one running item. The rest of the queue goes on.
+    StopItem(u64),
+    ResumeItem(u64),
+    /// Tries the items that need a sign-in again, with this browser's
+    /// cookies.
+    UseCookies(Browser),
     ClearFinished,
     ItemKind(u64, Kind),
     ItemQuality(u64, Quality),
-    MetadataFetched(u64, Result<Metadata, String>),
+    /// An item, which of its lookups this is, and what it found.
+    MetadataFetched(u64, u64, Result<Metadata, String>),
     ThumbnailFetched(u64, Result<Vec<u8>, String>),
     Start,
     Stop,
@@ -71,9 +79,40 @@ pub struct QueueItem {
     /// quick picks on its card.
     pub settings: Settings,
     pub meta: MetaState,
+    /// Counts its lookups. A new one can start while the last still runs,
+    /// and only the newest one's answer is used.
+    lookup: u64,
     /// The thumbnail's bytes, as the site served them.
     pub thumbnail: Option<Arc<Vec<u8>>>,
     pub status: ItemStatus,
+    /// How far it was when it was stopped. Kept after resuming until yt-dlp
+    /// says how far it is now.
+    pub paused: Option<Progress>,
+    /// Stopped on its own: skipped until it is resumed or the queue is
+    /// started again.
+    pub held: bool,
+    /// Completed, but the file couldn't hold the thumbnail.
+    pub without_thumbnail: bool,
+}
+
+impl QueueItem {
+    /// The last attempt, or the lookup, failed for lack of a sign-in.
+    pub fn needs_cookies(&self) -> bool {
+        match (&self.status, &self.meta) {
+            (ItemStatus::Failed(reason), _) => explain::asks_for_cookies(reason),
+            (ItemStatus::Queued, MetaState::Failed(reason)) => explain::asks_for_cookies(reason),
+            _ => false,
+        }
+    }
+}
+
+/// What the user asked to stop.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Stop {
+    /// The running item; the next one starts.
+    Item,
+    /// The whole queue.
+    Queue,
 }
 
 pub struct Queue {
@@ -92,6 +131,19 @@ pub struct Queue {
     job: Option<Arc<Cancel>>,
     /// The running download is a live stream: Stop saves what it got.
     recording: bool,
+    /// Set from the click until yt-dlp has ended, which takes a while when
+    /// a recording is being saved.
+    stopping: Option<Stop>,
+    /// The current item went on to another file (the sound after the
+    /// picture, say), so its progress is only that file's.
+    several_files: bool,
+    /// The browser picked on a row, until a lookup shows that its cookies
+    /// can be read.
+    trying_cookies: Option<Browser>,
+    /// The same browser once one did, for the Settings page to keep.
+    working_cookies: Option<Browser>,
+    /// Resumed while nothing ran: starts before the others.
+    next: Option<u64>,
     /// Shown next to the button when the run can't start.
     problem: Option<String>,
     /// Metadata lookups still running. Each one runs yt-dlp, which Setup
@@ -115,6 +167,11 @@ impl Queue {
             current: None,
             job: None,
             recording: false,
+            stopping: None,
+            several_files: false,
+            trying_cookies: None,
+            working_cookies: None,
+            next: None,
             problem: None,
             lookups: 0,
             offered: None,
@@ -147,6 +204,16 @@ impl Queue {
 
     pub fn recording(&self) -> bool {
         self.recording
+    }
+
+    /// The running item is being stopped.
+    pub fn stopping(&self) -> bool {
+        self.stopping.is_some()
+    }
+
+    /// The browser picked on a row whose cookies turned out to work, once.
+    pub fn take_working_cookies(&mut self) -> Option<Browser> {
+        self.working_cookies.take()
     }
 
     pub fn current(&self) -> Option<u64> {
@@ -215,7 +282,7 @@ impl Queue {
     pub fn open_failed(&mut self, error: &str) {
         self.log((Level::Warn, tr!("Could not open it: {e}", e = error)));
         self.problem = Some(tr!(
-            "The system couldn't open it. Check that an app is set up to open it; Show activity has the details."
+            "The system couldn't open it. Check that an app is set up to open it; Activity has the details."
         ));
     }
 
@@ -245,6 +312,8 @@ impl Queue {
             Message::AddUrl
                 | Message::RemoveItem(_)
                 | Message::RetryItem(_)
+                | Message::ResumeItem(_)
+                | Message::UseCookies(_)
                 | Message::ClearFinished
                 | Message::ItemKind(..)
                 | Message::ItemQuality(..)
@@ -267,32 +336,89 @@ impl Queue {
                     .retain(|i| i.id != id || matches!(i.status, ItemStatus::Downloading(_)));
             }
             Message::RetryItem(id) => {
-                if let Some(item) = self.items.iter_mut().find(|i| i.id == id)
-                    && matches!(item.status, ItemStatus::Failed(_))
-                {
-                    item.status = ItemStatus::Queued;
+                if let Some(item) = self.items.iter_mut().find(|i| i.id == id) {
+                    // A browser may have been chosen in Settings since.
+                    if item.needs_cookies() && item.settings.cookies_browser == Browser::None {
+                        item.settings.cookies_browser = settings.cookies_browser;
+                        item.settings.cookies_profile = settings.cookies_profile.clone();
+                    }
+                    if matches!(item.status, ItemStatus::Failed(_)) {
+                        item.status = ItemStatus::Queued;
+                    }
+                    if item.status == ItemStatus::Queued
+                        && matches!(item.meta, MetaState::Failed(_))
+                    {
+                        return self.look_up(id);
+                    }
                 }
+            }
+            Message::StopItem(id) => {
+                if self.current == Some(id) {
+                    self.stop(Stop::Item);
+                }
+            }
+            Message::ResumeItem(id) => {
+                let Some(item) = self.queued_item(id) else {
+                    return Task::none();
+                };
+                item.held = false;
+                if !self.running() {
+                    self.problem = None;
+                    self.next = Some(id);
+                    return self.run_next();
+                }
+            }
+            Message::UseCookies(browser) => {
+                // A profile name only means something to its own browser.
+                let profile = if browser == settings.cookies_browser {
+                    settings.cookies_profile.clone()
+                } else {
+                    String::new()
+                };
+                self.trying_cookies = Some(browser);
+                let mut waiting = Vec::new();
+                for item in self.items.iter_mut().filter(|i| i.needs_cookies()) {
+                    item.settings.cookies_browser = browser;
+                    item.settings.cookies_profile = profile.clone();
+                    item.status = ItemStatus::Queued;
+                    waiting.push(item.id);
+                }
+                return Task::batch(waiting.into_iter().map(|id| self.look_up(id)));
             }
             Message::ClearFinished => {
                 self.items.retain(|i| !i.status.is_finished());
             }
             // An item that ran (or is running) keeps what it ran with.
             Message::ItemKind(id, value) => {
-                if let Some(item) = self.queued_item(id) {
+                if let Some(item) = self.queued_item(id)
+                    && item.settings.kind != value
+                {
+                    // What was downloaded is of the other kind.
+                    item.paused = None;
                     item.settings.kind = value;
                 }
             }
             Message::ItemQuality(id, value) => {
-                if let Some(item) = self.queued_item(id) {
+                if let Some(item) = self.queued_item(id)
+                    && item.settings.quality != value
+                {
+                    item.paused = None;
                     item.settings.quality = value;
                 }
             }
-            Message::MetadataFetched(id, result) => {
+            Message::MetadataFetched(id, lookup, result) => {
                 self.lookups = self.lookups.saturating_sub(1);
                 let mut thumbnail_url = None;
-                if let Some(item) = self.items.iter_mut().find(|i| i.id == id) {
+                if let Some(item) = self
+                    .items
+                    .iter_mut()
+                    .find(|i| i.id == id && i.lookup == lookup)
+                {
                     item.meta = match result {
                         Ok(meta) => {
+                            if self.trying_cookies == Some(item.settings.cookies_browser) {
+                                self.working_cookies = self.trying_cookies.take();
+                            }
                             thumbnail_url = meta.thumbnail_url.clone();
                             MetaState::Ready(meta)
                         }
@@ -316,18 +442,7 @@ impl Queue {
                 }
             }
             Message::Start => return self.start(),
-            Message::Stop => {
-                if let Some(cancel) = self.job.clone() {
-                    if self.recording {
-                        self.log((Level::Warn, tr!("Stopping the recording...")));
-                        cancel.stop_recording();
-                    } else {
-                        self.log((Level::Warn, tr!("Stopping the download...")));
-                        cancel.cancel();
-                    }
-                }
-                return Task::none();
-            }
+            Message::Stop => self.stop(Stop::Queue),
             Message::CopyLink(id) => {
                 if let Some(item) = self.items.iter().find(|i| i.id == id) {
                     let url = item.url.clone();
@@ -339,6 +454,28 @@ impl Queue {
             Message::Report(event) => return self.report(event),
         }
         Task::none()
+    }
+
+    /// Stops the running download. While it is still ending, stopping the
+    /// queue adds to stopping the item, never the other way round.
+    fn stop(&mut self, what: Stop) {
+        let Some(cancel) = self.job.clone() else {
+            return;
+        };
+        if self.stopping.is_some() {
+            if what == Stop::Queue {
+                self.stopping = Some(what);
+            }
+            return;
+        }
+        self.stopping = Some(what);
+        if self.recording {
+            self.log((Level::Warn, tr!("Stopping the recording...")));
+            cancel.stop_recording();
+        } else {
+            self.log((Level::Warn, tr!("Stopping the download...")));
+            cancel.cancel();
+        }
     }
 
     pub fn log(&mut self, entry: (Level, String)) {
@@ -416,26 +553,42 @@ impl Queue {
     fn push_item(&mut self, url: String, settings: Settings, status: ItemStatus) -> Task<Message> {
         let id = self.next_id;
         self.next_id += 1;
-        let lookup = metadata::Lookup {
-            cookies: settings.cookies(&self.paths),
-            single_video: settings.playlist == crate::config::PlaylistChoice::Single,
-            video_password: settings.video_password(),
-        };
         self.items.push(QueueItem {
             id,
-            url: url.clone(),
+            url,
             settings,
             meta: MetaState::Fetching,
+            lookup: 0,
             thumbnail: None,
             status,
+            paused: None,
+            held: false,
+            without_thumbnail: false,
         });
+        self.look_up(id)
+    }
+
+    /// Asks yt-dlp for the item's title, thumbnail and formats.
+    fn look_up(&mut self, id: u64) -> Task<Message> {
+        let Some(item) = self.items.iter_mut().find(|i| i.id == id) else {
+            return Task::none();
+        };
+        item.meta = MetaState::Fetching;
+        item.lookup += 1;
+        let number = item.lookup;
+        let url = item.url.clone();
+        let lookup = metadata::Lookup {
+            cookies: item.settings.cookies(&self.paths),
+            single_video: item.settings.playlist == crate::config::PlaylistChoice::Single,
+            video_password: item.settings.video_password(),
+        };
         self.lookups += 1;
         let paths = self.paths.clone();
         Task::perform(
             move || metadata::fetch(&paths, &url, &lookup),
             move |result| {
                 let result = result.unwrap_or_else(|| Err(tr!("the lookup was interrupted")));
-                Message::MetadataFetched(id, result)
+                Message::MetadataFetched(id, number, result)
             },
         )
     }
@@ -457,7 +610,15 @@ impl Queue {
                 Some(reason) => ItemStatus::Failed(reason),
                 None => ItemStatus::Queued,
             };
-            self.push_item(item.url, item.settings, status)
+            let task = self.push_item(item.url, item.settings, status);
+            if let (Some((downloaded, total)), Some(added)) = (item.paused, self.items.last_mut()) {
+                added.paused = Some(Progress {
+                    downloaded,
+                    total,
+                    ..Progress::default()
+                });
+            }
+            task
         }))
     }
 
@@ -477,11 +638,30 @@ impl Queue {
                     url: i.url.clone(),
                     settings: i.settings.clone(),
                     failed,
+                    paused: self.halfway(i).map(|p| (p.downloaded, p.total)),
                 })
             })
             .collect();
         if let Err(e) = config::save_queue(&self.paths, &items) {
             self.log((Level::Warn, tr!("Could not save the queue: {e}", e)));
+        }
+    }
+
+    /// How far an unfinished item is. Without a total when the progress is
+    /// only one file's of several, which would pass for the whole item's.
+    fn halfway(&self, item: &QueueItem) -> Option<Progress> {
+        match &item.status {
+            ItemStatus::Downloading(progress) if progress.downloaded > 0 => {
+                let playlist =
+                    matches!(&item.meta, MetaState::Ready(meta) if meta.playlist.is_some());
+                let mut progress = *progress;
+                if playlist || self.several_files {
+                    progress.total = None;
+                }
+                Some(progress)
+            }
+            ItemStatus::Downloading(_) | ItemStatus::Queued => item.paused,
+            _ => None,
         }
     }
 
@@ -494,6 +674,9 @@ impl Queue {
             return Task::none();
         }
         self.problem = None;
+        for item in &mut self.items {
+            item.held = false;
+        }
         self.run_next()
     }
 
@@ -505,11 +688,12 @@ impl Queue {
             return Task::none();
         }
         loop {
-            let Some(index) = self
-                .items
-                .iter()
-                .position(|i| i.status == ItemStatus::Queued)
-            else {
+            let waiting = |i: &QueueItem| i.status == ItemStatus::Queued && !i.held;
+            let first = self
+                .next
+                .take()
+                .and_then(|id| self.items.iter().position(|i| i.id == id && waiting(i)));
+            let Some(index) = first.or_else(|| self.items.iter().position(waiting)) else {
                 return Task::none();
             };
 
@@ -533,6 +717,8 @@ impl Queue {
             self.progress.clear();
             self.files.clear();
             self.recording = false;
+            self.stopping = None;
+            self.several_files = false;
 
             if !self.log.is_empty() {
                 self.log((Level::Info, String::new()));
@@ -569,7 +755,8 @@ impl Queue {
         match event {
             Event::Log(level, line) => self.log((level, line)),
             Event::Progress(progress) => {
-                self.progress.insert(progress.stream, progress);
+                let last = self.progress.insert(progress.stream, progress);
+                self.several_files |= last.is_some_and(|last| last.done && !progress.done);
                 let combined = combine(&self.progress);
                 if let Some(id) = self.current
                     && let Some(item) = self.items.iter_mut().find(|i| i.id == id)
@@ -594,6 +781,7 @@ impl Queue {
                 self.job = None;
                 self.recording = false;
                 self.progress.clear();
+                let stopping = self.stopping.take();
                 let id = self.current.take();
                 let (level, message) = match &finish {
                     Finish::Completed => (
@@ -609,6 +797,10 @@ impl Queue {
                         Level::Success,
                         tr!("Stopped as configured (the limit or the history said so)"),
                     ),
+                    Finish::WithoutThumbnail => (
+                        Level::Warn,
+                        tr!("Download completed. The thumbnail couldn't be embedded in this file."),
+                    ),
                     Finish::Cancelled => (
                         Level::Warn,
                         tr!(
@@ -619,25 +811,43 @@ impl Queue {
                     Finish::Failed(reason) => (Level::Error, reason.clone()),
                 };
                 self.log((level, message));
+                let halfway = self
+                    .items
+                    .iter()
+                    .find(|i| Some(i.id) == id)
+                    .and_then(|i| self.halfway(i));
                 if let Some(id) = id
                     && let Some(item) = self.items.iter_mut().find(|i| i.id == id)
                 {
+                    item.paused = None;
                     match &finish {
                         // The .part file is kept, so the item goes back to
                         // Queued: starting again resumes it.
-                        Finish::Cancelled => item.status = ItemStatus::Queued,
+                        Finish::Cancelled => {
+                            item.paused = halfway;
+                            item.held = stopping == Some(Stop::Item);
+                            item.status = ItemStatus::Queued;
+                        }
                         Finish::Failed(reason) => item.status = ItemStatus::Failed(reason.clone()),
                         Finish::Completed
                         | Finish::StoppedAsConfigured
+                        | Finish::WithoutThumbnail
                         | Finish::RecordingSaved => {
+                            item.without_thumbnail = finish == Finish::WithoutThumbnail;
                             item.status = ItemStatus::Completed {
                                 path: self.files.last().cloned(),
                             }
                         }
                     }
                 }
-                // Stop ends the run, whether it saved a recording or not.
-                if !matches!(finish, Finish::Cancelled | Finish::RecordingSaved) {
+                // Stop ends the run however the item ended: saving a
+                // recording can fail, and a download can finish first.
+                let goes_on = match stopping {
+                    Some(Stop::Queue) => false,
+                    Some(Stop::Item) => true,
+                    None => !matches!(finish, Finish::Cancelled | Finish::RecordingSaved),
+                };
+                if goes_on {
                     return self.run_next();
                 }
             }
@@ -646,23 +856,23 @@ impl Queue {
     }
 }
 
-/// How far the queue is, from 0 to 1: the finished links, plus the part
-/// of the running one already downloaded when its size is known.
+/// How far the queue is, from 0 to 1: the completed links, plus the part
+/// already downloaded of the running and paused ones when their size is
+/// known. Failed links don't count.
 fn queue_fraction(items: &[QueueItem]) -> f32 {
     if items.is_empty() {
         return 0.0;
     }
+    let part = |progress: &Progress| progress.fraction().unwrap_or(0.0);
     let done: f32 = items
         .iter()
         .map(|item| match &item.status {
-            ItemStatus::Completed { .. } | ItemStatus::Failed(_) => 1.0,
-            ItemStatus::Downloading(progress) => match progress.total {
-                Some(total) if total > 0 => {
-                    (progress.downloaded as f64 / total as f64).min(1.0) as f32
-                }
-                _ => 0.0,
-            },
-            ItemStatus::Queued => 0.0,
+            ItemStatus::Completed { .. } => 1.0,
+            ItemStatus::Downloading(progress) if progress.downloaded > 0 => part(progress),
+            ItemStatus::Downloading(_) | ItemStatus::Queued => {
+                item.paused.as_ref().map_or(0.0, part)
+            }
+            ItemStatus::Failed(_) => 0.0,
         })
         .sum();
     done / items.len() as f32
@@ -954,7 +1164,7 @@ mod tests {
             formats: Vec::new(),
         };
         let _ = screen.update(
-            Message::MetadataFetched(id, Ok(meta.clone())),
+            Message::MetadataFetched(id, 1, Ok(meta.clone())),
             &Settings::default(),
         );
         assert_eq!(screen.items[0].meta, MetaState::Ready(meta));
@@ -979,7 +1189,7 @@ mod tests {
         let id = screen.items[0].id;
 
         let _ = screen.update(
-            Message::MetadataFetched(id, Err("network error".into())),
+            Message::MetadataFetched(id, 1, Err("network error".into())),
             &Settings::default(),
         );
         assert_eq!(
@@ -1128,7 +1338,197 @@ mod tests {
         });
         assert_eq!(queue_fraction(&screen.items), 0.5);
         screen.items[1].status = ItemStatus::Failed("gone".into());
-        assert_eq!(queue_fraction(&screen.items), 1.0);
+        assert_eq!(queue_fraction(&screen.items), 0.5);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    /// Stopping one item keeps how far it was, goes on with the next link
+    /// and doesn't come back to it until it is resumed.
+    #[test]
+    fn a_stopped_item_waits_while_the_queue_goes_on() {
+        let dir = tempdir();
+        let settings = Settings::default();
+        let mut screen = Queue::new(Paths::new(dir.clone()));
+        for url in ["https://example.com/a", "https://example.com/b"] {
+            let _ = screen.update(Message::UrlInput(url.into()), &settings);
+            let _ = screen.update(Message::AddUrl, &settings);
+        }
+        let (a, b) = (screen.items[0].id, screen.items[1].id);
+        let _ = screen.update(Message::Start, &settings);
+        let _ = screen.update(
+            Message::Report(Event::Progress(Progress {
+                downloaded: 78,
+                total: Some(100),
+                ..Progress::default()
+            })),
+            &settings,
+        );
+        // Only the running item can be stopped.
+        let _ = screen.update(Message::StopItem(b), &settings);
+        assert!(!screen.job.as_ref().unwrap().is_cancelled());
+        let _ = screen.update(Message::StopItem(a), &settings);
+        let cancelled = || Message::Report(Event::Finished(Finish::Cancelled));
+        let _ = screen.update(cancelled(), &settings);
+        assert_eq!(screen.current, Some(b));
+        assert_eq!(screen.items[0].paused.unwrap().fraction(), Some(0.78));
+
+        // Closed and opened again, it is still known to be half done.
+        let mut again = Queue::new(Paths::new(dir.clone()));
+        let _ = again.restore();
+        assert_eq!(again.items[0].paused.unwrap().downloaded, 78);
+
+        let completed = || Message::Report(Event::Finished(Finish::Completed));
+        let _ = screen.update(completed(), &settings);
+        assert!(!screen.running());
+        let _ = screen.update(Message::ResumeItem(a), &settings);
+        assert_eq!(screen.current, Some(a));
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    /// Choosing a browser on one card tries every link that needs a
+    /// sign-in again, and leaves the others alone.
+    #[test]
+    fn cookies_chosen_on_a_card_reach_every_link_that_needs_them() {
+        let dir = tempdir();
+        let mut screen = Queue::new(Paths::new(dir.clone()));
+        let reason = explain::explain("Sign in to confirm you're not a bot", false).unwrap();
+        for url in ["a", "b", "c"] {
+            let url = format!("https://example.com/{url}");
+            let _ = screen.update(Message::UrlInput(url), &Settings::default());
+            let _ = screen.update(Message::AddUrl, &Settings::default());
+        }
+        screen.items[0].status = ItemStatus::Failed(reason.clone());
+        screen.items[1].meta = MetaState::Failed(reason);
+        screen.items[2].status = ItemStatus::Failed("gone".into());
+        // The profile saved for Chrome means nothing to Firefox.
+        let chrome = Settings {
+            cookies_browser: Browser::Chrome,
+            cookies_profile: "Profile 2".into(),
+            ..Settings::default()
+        };
+        let _ = screen.update(Message::UseCookies(Browser::Firefox), &chrome);
+        for item in &screen.items[..2] {
+            assert_eq!(item.settings.cookies_profile, "");
+            assert_eq!(item.settings.cookies_browser, config::Browser::Firefox);
+            assert_eq!(item.status, ItemStatus::Queued);
+            assert_eq!(item.meta, MetaState::Fetching);
+        }
+        assert_eq!(screen.items[2].status, ItemStatus::Failed("gone".into()));
+        assert_eq!(
+            screen.items[2].settings.cookies_browser,
+            config::Browser::None
+        );
+
+        // The lookup from before the choice ends late: it changes nothing.
+        let id = screen.items[1].id;
+        let late = Message::MetadataFetched(id, 1, Err("late".into()));
+        let _ = screen.update(late, &chrome);
+        assert_eq!(screen.items[1].meta, MetaState::Fetching);
+
+        // Firefox can't be read: another one is offered, and it isn't kept.
+        let reason = explain::explain("could not find firefox cookies database in 'x'", false);
+        let failed = Message::MetadataFetched(id, 2, Err(reason.unwrap()));
+        let _ = screen.update(failed, &chrome);
+        assert!(screen.items[1].needs_cookies());
+        assert_eq!(screen.take_working_cookies(), None);
+
+        let _ = screen.update(Message::UseCookies(Browser::Edge), &chrome);
+        let found = Message::MetadataFetched(id, 3, Ok(metadata()));
+        let _ = screen.update(found, &chrome);
+        assert_eq!(screen.take_working_cookies(), Some(Browser::Edge));
+        assert_eq!(screen.take_working_cookies(), None);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    fn metadata() -> Metadata {
+        Metadata {
+            title: "A video".into(),
+            thumbnail_url: None,
+            duration: None,
+            approx_size: None,
+            playlist: None,
+            formats: Vec::new(),
+        }
+    }
+
+    fn two_links(dir: &Path) -> Queue {
+        let mut screen = Queue::new(Paths::new(dir.to_path_buf()));
+        for url in ["https://example.com/a", "https://example.com/b"] {
+            let _ = screen.update(Message::UrlInput(url.into()), &Settings::default());
+            let _ = screen.update(Message::AddUrl, &Settings::default());
+        }
+        screen
+    }
+
+    /// Saving a recording takes a while, and its row can still be clicked.
+    /// However it ends, the queue the user stopped stays stopped.
+    #[test]
+    fn stopping_the_queue_wins_over_stopping_its_item() {
+        let settings = Settings::default();
+        for finish in [
+            Finish::RecordingSaved,
+            Finish::Failed("disk full".into()),
+            Finish::Completed,
+        ] {
+            for item_first in [false, true] {
+                let dir = tempdir();
+                let mut screen = two_links(&dir);
+                let a = screen.items[0].id;
+                let _ = screen.update(Message::Start, &settings);
+                let _ = screen.update(Message::Report(Event::Live), &settings);
+                let mut clicks = [Message::Stop, Message::StopItem(a)];
+                if item_first {
+                    clicks.reverse();
+                }
+                for click in clicks {
+                    let _ = screen.update(click, &settings);
+                    assert!(screen.stopping());
+                }
+                let ended = Message::Report(Event::Finished(finish.clone()));
+                let _ = screen.update(ended, &settings);
+                assert!(!screen.running() && !screen.stopping(), "{finish:?}");
+                std::fs::remove_dir_all(dir).unwrap();
+            }
+        }
+    }
+
+    #[test]
+    fn progress_survives_a_stop_before_yt_dlp_reports_any() {
+        let dir = tempdir();
+        let settings = Settings::default();
+        let mut screen = two_links(&dir);
+        let a = screen.items[0].id;
+        let progress = |downloaded, done| {
+            Message::Report(Event::Progress(Progress {
+                downloaded,
+                total: Some(100),
+                done,
+                ..Progress::default()
+            }))
+        };
+        let cancelled = || Message::Report(Event::Finished(Finish::Cancelled));
+        let _ = screen.update(Message::Start, &settings);
+        let _ = screen.update(progress(78, false), &settings);
+        let _ = screen.update(Message::Stop, &settings);
+        let _ = screen.update(cancelled(), &settings);
+
+        let _ = screen.update(Message::ResumeItem(a), &settings);
+        assert!((screen.fraction() - 0.39).abs() < 0.001);
+        let _ = screen.update(Message::Stop, &settings);
+        let _ = screen.update(cancelled(), &settings);
+        assert_eq!(screen.items[0].paused.unwrap().fraction(), Some(0.78));
+
+        // 10% of the sound, with the picture complete, isn't 10% of it.
+        let _ = screen.update(Message::ResumeItem(a), &settings);
+        let _ = screen.update(progress(100, true), &settings);
+        let _ = screen.update(progress(10, false), &settings);
+        let _ = screen.update(Message::Stop, &settings);
+        let _ = screen.update(cancelled(), &settings);
+        assert_eq!(screen.items[0].paused.unwrap().fraction(), None);
+
+        // Another quality is another file.
+        let _ = screen.update(Message::ItemQuality(a, Quality::P480), &settings);
+        assert_eq!(screen.items[0].paused, None);
         std::fs::remove_dir_all(dir).unwrap();
     }
 

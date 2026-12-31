@@ -1,14 +1,13 @@
 <script setup lang="ts">
 // A progress bar. With `unknown`, it shows activity instead of an amount.
-// `danger`: red fill, for a queue where every link failed.
 // `label`: what screen readers announce for the bar.
-defineProps<{ value: number; unknown?: boolean; thin?: boolean; danger?: boolean; label?: string }>();
+defineProps<{ value: number; unknown?: boolean; label?: string }>();
 </script>
 
 <template>
   <div
     class="bar"
-    :class="{ thin, unknown, danger }"
+    :class="{ unknown }"
     role="progressbar"
     :aria-label="label"
     :aria-valuenow="unknown ? undefined : Math.round(value * 100)"
@@ -30,9 +29,6 @@ defineProps<{ value: number; unknown?: boolean; thin?: boolean; danger?: boolean
   background: var(--surface-3);
   overflow: hidden;
 }
-.bar.thin {
-  height: 4px;
-}
 /* Moved with transform rather than resized, so it doesn't redo layout. */
 .fill {
   width: 100%;
@@ -40,9 +36,6 @@ defineProps<{ value: number; unknown?: boolean; thin?: boolean; danger?: boolean
   border-radius: inherit;
   background: var(--accent-solid);
   transition: transform 0.3s linear;
-}
-.danger .fill {
-  background: var(--danger-solid);
 }
 .unknown .fill {
   width: 35%;

@@ -1,14 +1,22 @@
 <script setup lang="ts">
 // The header bar's menu: the theme, the language and the screens besides
 // Download.
-import { computed, onBeforeUnmount, onMounted } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { Info, Monitor, Moon, Settings, Sun, Wrench } from "@lucide/vue";
 import { api } from "../lib/api";
 import { t } from "../lib/i18n";
 import { canOpen, navigate, setLanguage, setting, store, type Page } from "../lib/store";
 import UiSelect from "./UiSelect.vue";
 
+const props = defineProps<{ button?: HTMLElement }>();
 const emit = defineEmits<{ close: [] }>();
+
+// The button moves in from the edge on a narrow Download screen.
+const right = ref("12px");
+function place() {
+  const box = props.button?.getBoundingClientRect();
+  if (box) right.value = `${Math.round(window.innerWidth - box.right)}px`;
+}
 
 const themes = computed(() => [
   { key: "system", label: t("System"), icon: Monitor },
@@ -31,8 +39,15 @@ function go(page: Page) {
 function escape(event: KeyboardEvent) {
   if (event.key === "Escape") emit("close");
 }
-onMounted(() => window.addEventListener("keydown", escape));
-onBeforeUnmount(() => window.removeEventListener("keydown", escape));
+onMounted(() => {
+  place();
+  window.addEventListener("keydown", escape);
+  window.addEventListener("resize", place);
+});
+onBeforeUnmount(() => {
+  window.removeEventListener("keydown", escape);
+  window.removeEventListener("resize", place);
+});
 </script>
 
 <template>
@@ -42,7 +57,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", escape));
        covers the whole window. -->
   <Teleport to="body">
     <div class="menu-layer" @mousedown.self="emit('close')">
-    <div class="menu" role="menu">
+    <div class="menu" role="menu" :style="{ right }">
       <!-- The menu stays open, so the other choices can be tried. -->
       <div class="themes" role="radiogroup" :aria-label="t('Theme')">
         <button
@@ -91,7 +106,6 @@ onBeforeUnmount(() => window.removeEventListener("keydown", escape));
 .menu {
   position: absolute;
   top: calc(var(--header-height) - 6px);
-  right: 12px;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -128,7 +142,8 @@ onBeforeUnmount(() => window.removeEventListener("keydown", escape));
   border-radius: var(--radius-s);
   background: transparent;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--text-s);
+  line-height: var(--line-s);
   cursor: pointer;
   transition:
     background 0.15s var(--ease),

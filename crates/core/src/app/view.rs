@@ -86,6 +86,9 @@ pub struct ItemView {
     pub qualities: Vec<&'static str>,
     /// What "Best available" gets: "8K", "4K", "1080p"...
     pub best_resolution: Option<String>,
+    /// What the chosen quality gets, which is less than its cap for a small
+    /// video. `None` when it can't be known.
+    pub resolution: Option<String>,
     /// `queued`, `downloading`, `completed` or `failed`.
     pub status: &'static str,
     pub progress: Option<ProgressView>,
@@ -93,8 +96,18 @@ pub struct ItemView {
     /// download.
     pub path: Option<String>,
     pub error: Option<String>,
+    /// Queued, but stopped before, and nothing is about to go on with it.
+    pub paused: bool,
+    /// How far it was, from 0 to 1, when its size was known.
+    pub paused_at: Option<f32>,
+    /// Completed, but the file couldn't hold the thumbnail.
+    pub without_thumbnail: bool,
+    /// A browser's cookies would solve what failed.
+    pub needs_cookies: bool,
     /// It is the live stream being recorded.
     pub live: bool,
+    /// Running, but being stopped.
+    pub stopping: bool,
 }
 
 #[derive(Debug, Serialize)]
@@ -277,7 +290,15 @@ fn queue(queue: &Queue) -> QueueView {
     QueueView {
         items: items
             .iter()
-            .map(|i| item(i, queue.recording() && queue.current() == Some(i.id)))
+            .map(|i| {
+                let live = queue.recording() && queue.current() == Some(i.id);
+                let stopping = queue.stopping() && queue.current() == Some(i.id);
+                ItemView {
+                    live,
+                    stopping,
+                    ..item(i, queue.running())
+                }
+            })
             .collect(),
         input: queue.url_input().to_string(),
         problem: queue.problem().map(str::to_string),
@@ -296,7 +317,7 @@ fn queue(queue: &Queue) -> QueueView {
     }
 }
 
-fn item(item: &QueueItem, live: bool) -> ItemView {
+fn item(item: &QueueItem, running: bool) -> ItemView {
     let meta = match &item.meta {
         MetaState::Ready(meta) => Some(meta),
         _ => None,
@@ -340,11 +361,24 @@ fn item(item: &QueueItem, live: bool) -> ItemView {
         quality: item.settings.quality.key(),
         qualities: qualities(meta, item.settings.quality),
         best_resolution: meta.and_then(Metadata::best_resolution),
+        resolution: match wanted(&item.settings) {
+            Wanted::Video { cap } | Wanted::VideoOnly { cap } => {
+                meta.and_then(|m| m.resolution(cap))
+            }
+            // The site's ready-made file is often a small one.
+            Wanted::SingleFile { .. } | Wanted::Audio | Wanted::Custom => None,
+        },
         status,
         progress,
         path,
         error,
-        live,
+        paused: item.status == ItemStatus::Queued
+            && (item.held || (item.paused.is_some() && !running)),
+        paused_at: item.paused.and_then(|p| p.fraction()),
+        without_thumbnail: item.without_thumbnail,
+        needs_cookies: item.needs_cookies(),
+        live: false,
+        stopping: false,
     }
 }
 
@@ -550,6 +584,9 @@ mod tests {
         assert_eq!(json["queue"]["items"][0]["status"], "queued");
         assert_eq!(json["queue"]["items"][0]["lookup"], "fetching");
         assert_eq!(json["queue"]["items"][0]["kind"], "video");
+        assert_eq!(json["queue"]["items"][0]["paused"], false);
+        assert_eq!(json["queue"]["items"][0]["needsCookies"], false);
+        assert_eq!(json["queue"]["items"][0]["withoutThumbnail"], false);
         assert_eq!(json["queue"]["hasQueued"], true);
         assert_eq!(json["queue"]["usesTools"], true);
         assert_eq!(json["setup"]["components"][0]["name"], "yt-dlp");

@@ -47,5 +47,5 @@ body:
     id: log
     attributes:
       label: Activity log
-      description: Turn on Settings > Advanced options > Verbose log, try again, then copy what "Show activity" lists on the Download screen.
+      description: Turn on Settings > Advanced options > Verbose log, try again, then copy what "Activity" lists on the Download screen.
       render: text
