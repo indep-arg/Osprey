@@ -10,7 +10,7 @@ edition = "2024"
 # needs a current toolchain from rustup, so there is no reason to hold
 # dependencies back for the older compilers some distros ship. Raise it
 # when moving to a newer toolchain.
-rust-version = "1.98"
+rust-version = "1.101"
 license = "AGPL-3.0-or-later"
 repository = "https://github.com/indep-arg/Osprey"
 

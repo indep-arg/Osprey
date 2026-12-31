@@ -7,21 +7,27 @@ All notable changes to Osprey are listed here, newest first. The format follows 
 ### Added
 
 - Pause a single download with the button on its row. The rest of the queue goes on, and Resume continues it from where it was.
-- When a site wants you signed in, the link's row lets you pick the browser to take the cookies from. Your choice is also saved in Settings.
+- When a site wants you signed in, the link's row lets you pick the browser to take the cookies from. If its cookies can be read, your choice is also saved in Settings; if they can't, you can pick another.
 - Settings has an index on the left to jump to each section. In a narrow window it's hidden.
 
 ### Changed
 
-- Queue rows are smaller and all the same, however many links there are, with one dropdown for the type and quality.
+- Queue rows are smaller and all the same, however many links there are, with one dropdown for the type and quality. It shows the resolution the video really has when that is lower than the limit you chose.
 - A link that couldn't be looked up now says so and has a Retry button.
 - Settings starts with the type, the quality and the folder. The file format options are now in Advanced options.
 - Large sizes are shown in GB, and numbers follow the language you use Osprey in.
 
 ### Fixed
 
-- A video that downloaded fine but couldn't hold its thumbnail was marked as failed. It's now completed, and you can open it.
+- A video that downloaded fine but couldn't hold its thumbnail was marked as failed. It's now completed, you can open it, and it's added to the download history.
 - Failed links no longer count as progress in the queue's bar. They are shown in red.
+- Stopping a live recording no longer starts the next link when the recording couldn't be saved.
+- Retry on a link that needs a sign-in uses the browser chosen in Settings since it was added.
 - Warnings and errors in the activity log have their own colors again on the Download screen.
+
+### Security
+
+- Updated the libraries Osprey is built on, which fixes a known issue on Linux where a malformed D-Bus message could cut the app off from D-Bus (`zbus`, RUSTSEC-2026-0724).
 
 ## [0.10.1] - 2026-12-13
 
