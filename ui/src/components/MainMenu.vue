@@ -142,7 +142,8 @@ onBeforeUnmount(() => {
   border-radius: var(--radius-s);
   background: transparent;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--text-s);
+  line-height: var(--line-s);
   cursor: pointer;
   transition:
     background 0.15s var(--ease),

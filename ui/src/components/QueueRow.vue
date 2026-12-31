@@ -159,7 +159,7 @@ async function copy() {
 </script>
 
 <template>
-  <article class="item" :class="{ running, crowded: item.needsCookies && item.status === 'queued' }">
+  <article class="item" :class="{ running, crowded: item.needsCookies }">
     <Transition name="fade">
       <div
         v-if="filling !== null"
@@ -316,7 +316,8 @@ async function copy() {
 .item.running {
   min-height: 76px;
 }
-/* The divider takes no height, so every row measures the same. */
+/* The divider takes no height, so every row measures the same. A border, not
+   a 1px high box: at 150% scaling that one is drawn 2 pixels thick. */
 .item + .item::before {
   content: "";
   position: absolute;
@@ -324,8 +325,7 @@ async function copy() {
   top: 0;
   right: 0;
   left: 0;
-  height: 1px;
-  background: var(--border);
+  border-top: 1px solid var(--border);
 }
 .item > :not(.catch, .edge) {
   position: relative;
@@ -453,7 +453,7 @@ async function copy() {
 .actions .btn {
   min-width: 96px;
 }
-/* Two dropdowns leave no room for the reason beside them. */
+/* The dropdowns leave little room for the reason beside them. */
 @media (max-width: 967px) {
   .crowded {
     flex-wrap: wrap;

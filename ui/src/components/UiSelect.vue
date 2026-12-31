@@ -37,6 +37,10 @@ const place = ref({
 
 const current = computed(() => props.options.find((o) => o.key === props.modelValue));
 
+/** A length that ends on a whole pixel of the screen, at any scaling. */
+const snap = (length: number) =>
+  `${Math.round(length * window.devicePixelRatio) / window.devicePixelRatio}px`;
+
 // Placed from the list's real size, so call it once the list is there.
 function position() {
   const box = button.value?.getBoundingClientRect();
@@ -51,8 +55,8 @@ function position() {
   const down = below >= wanted || below >= above;
   const height = Math.max(120, Math.min(wanted, down ? below : above));
   place.value = {
-    left: `${Math.round(Math.max(8, Math.min(left, window.innerWidth - width - 8)))}px`,
-    top: `${Math.round(down ? box.bottom + gap : box.top - gap - height)}px`,
+    left: snap(Math.max(8, Math.min(left, window.innerWidth - width - 8))),
+    top: snap(down ? box.bottom + gap : box.top - gap - height),
     minWidth: `${box.width}px`,
     maxHeight: `${height}px`,
     // Scale from the edge next to the button.
@@ -218,7 +222,7 @@ onBeforeUnmount(close);
 }
 .select.small {
   width: auto;
-  height: 30px;
+  height: 32px;
   padding: 0 8px 0 10px;
   gap: 6px;
   font-size: var(--text-s);
@@ -270,16 +274,15 @@ onBeforeUnmount(close);
 }
 .select-list .option.divided {
   position: relative;
-  margin-top: 13px;
+  margin-top: 12px;
 }
 .select-list .option.divided::before {
   content: "";
   position: absolute;
-  top: -7px;
+  top: -6px;
   right: 0;
   left: 0;
-  height: 1px;
-  background: var(--border);
+  border-top: 1px solid var(--border);
 }
 .select-list .option.active {
   background: var(--tonal);

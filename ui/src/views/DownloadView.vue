@@ -238,12 +238,12 @@ const canUpdateTools = computed(() => !queue.value.usesTools && props.snap.setup
   position: relative;
   display: flex;
   flex-direction: column;
-  padding: 1px 0;
   border-radius: var(--radius-l);
   box-shadow: var(--shadow);
   overflow: hidden;
 }
-/* The border's top and bottom, with the corners. They keep their size:
+/* The border's top and bottom, with the corners, drawn over the first and
+   last rows. They keep their size:
    WebKitGTK can leave old corners behind on a rounded box that grows. */
 .list::before,
 .list::after {
