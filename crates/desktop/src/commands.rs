@@ -9,7 +9,7 @@ use std::sync::Arc;
 
 use osprey_core::app::view::{Fixed, LineView, Snapshot, lines_since};
 use osprey_core::app::{self, Message, queue, setup};
-use osprey_core::config::{Kind, Quality, ThemePref};
+use osprey_core::config::{Browser, Kind, Quality, ThemePref};
 use osprey_core::provision::Channel;
 use serde::Serialize;
 use tauri::{AppHandle, State};
@@ -143,11 +143,11 @@ pub fn queue_do(
         "retry" => queue::Message::RetryItem(item()?),
         "stop_item" => queue::Message::StopItem(item()?),
         "resume" => queue::Message::ResumeItem(item()?),
-        // Also saved as the setting, for the links added later.
-        "cookies" => {
-            shared.app().set_setting("cookies_browser", choice());
-            queue::Message::UseCookies
-        }
+        "cookies" => queue::Message::UseCookies(
+            Browser::from_key(choice())
+                .filter(|browser| *browser != Browser::None)
+                .ok_or("not a browser")?,
+        ),
         "kind" => queue::Message::ItemKind(
             item()?,
             Kind::from_key(choice()).ok_or("not a kind of download")?,

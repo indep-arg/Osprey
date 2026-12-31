@@ -41,9 +41,9 @@ pub struct App {
     tools_present: bool,
     /// The first inspection hasn't finished checking whether those tools run.
     confirming_tools: bool,
-    /// Download was pressed while that inspection still ran; it starts as
-    /// soon as the tools are known to work.
-    start_when_ready: bool,
+    /// Download, or Resume on a row, was pressed while that inspection still
+    /// ran; it goes ahead as soon as the tools are known to work.
+    start_when_ready: Option<queue::Message>,
     /// A newer Osprey that the notice offers, until it is closed.
     app_update: Option<String>,
 }
@@ -101,7 +101,7 @@ impl App {
             settings,
             tools_present,
             confirming_tools: tools_present,
-            start_when_ready: false,
+            start_when_ready: None,
             app_update: None,
         };
         (app, Task::batch(tasks))
@@ -148,22 +148,22 @@ impl App {
                     return task;
                 }
                 self.confirming_tools = false;
-                if self.start_when_ready {
-                    self.start_when_ready = false;
-                    if self.setup.ready() {
-                        return Task::batch([
-                            task,
-                            Task::done(Message::Queue(queue::Message::Start)),
-                        ]);
-                    }
+                if let Some(start) = self.start_when_ready.take()
+                    && self.setup.ready()
+                {
+                    return Task::batch([task, Task::done(Message::Queue(start))]);
                 }
                 task
             }
             Message::Queue(message) => {
                 // The tools must be known to work before yt-dlp is started.
                 // Pressed during the first inspection, the start waits for it.
-                if matches!(message, queue::Message::Start) && !self.setup.ready() {
-                    self.start_when_ready = self.setup.busy();
+                let starts = matches!(
+                    message,
+                    queue::Message::Start | queue::Message::ResumeItem(_)
+                );
+                if starts && !self.setup.ready() {
+                    self.start_when_ready = self.setup.busy().then_some(message);
                     return Task::none();
                 }
                 let finished = matches!(
@@ -171,6 +171,13 @@ impl App {
                     queue::Message::Report(crate::runner::Event::Finished(_))
                 );
                 let task = self.queue.update(message, self.settings.settings());
+                // Kept for the links added later, now that it is known to work.
+                if let Some(browser) = self.queue.take_working_cookies()
+                    && browser != self.settings.settings().cookies_browser
+                {
+                    self.set_setting("cookies_browser", browser.key());
+                    self.set_setting("cookies_profile", "");
+                }
                 // A finished run may have added to the history file.
                 if finished {
                     self.settings.refresh_history();
@@ -284,10 +291,27 @@ mod tests {
         let _ = app.update(Message::Queue(queue::Message::AddUrl));
         let _ = app.update(Message::Queue(queue::Message::Start));
         assert!(!app.queue.running());
-        assert!(app.start_when_ready);
+        assert!(app.start_when_ready.is_some());
         // The inspection ends with nothing installed.
         let _ = app.update(Message::Setup(setup::Message::Report(setup::Report::Done)));
-        assert!(!app.start_when_ready && !app.queue.running());
+        assert!(app.start_when_ready.is_none() && !app.queue.running());
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn a_resume_waits_for_the_tools_too() {
+        let dir = tempdir();
+        let mut app = app(&dir);
+        let link = queue::Message::UrlInput("https://example.com/a".into());
+        let _ = app.update(Message::Queue(link));
+        let _ = app.update(Message::Queue(queue::Message::AddUrl));
+        let id = app.queue.items()[0].id;
+        let _ = app.update(Message::Queue(queue::Message::ResumeItem(id)));
+        assert!(!app.queue.running());
+        assert!(matches!(
+            app.start_when_ready,
+            Some(queue::Message::ResumeItem(waiting)) if waiting == id
+        ));
         std::fs::remove_dir_all(dir).unwrap();
     }
 

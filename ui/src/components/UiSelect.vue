@@ -21,6 +21,9 @@ const props = defineProps<{
 const emit = defineEmits<{ "update:modelValue": [value: string] }>();
 
 const open = ref(false);
+// The options as they were when the list opened. A lookup that ends meanwhile
+// can remove some, and the rest would move under the pointer.
+const shown = ref<Choice[]>([]);
 const active = ref(0);
 const button = ref<HTMLButtonElement>();
 const list = ref<HTMLElement>();
@@ -67,6 +70,7 @@ function close() {
 
 async function show() {
   if (props.disabled) return;
+  shown.value = props.options;
   active.value = Math.max(
     0,
     props.options.findIndex((o) => o.key === props.modelValue),
@@ -90,7 +94,7 @@ function pick(option: Choice) {
 }
 
 function step(by: number) {
-  const count = props.options.length;
+  const count = shown.value.length;
   active.value = (active.value + by + count) % count;
   void nextTick(() =>
     list.value?.querySelector<HTMLElement>(".active")?.scrollIntoView({ block: "nearest" }),
@@ -120,12 +124,12 @@ function key(event: KeyboardEvent) {
       break;
     case "End":
       event.preventDefault();
-      active.value = props.options.length - 1;
+      active.value = shown.value.length - 1;
       break;
     case "Enter":
     case " ":
       event.preventDefault();
-      pick(props.options[active.value]);
+      pick(shown.value[active.value]);
       break;
     case "Escape":
     case "Tab":
@@ -160,7 +164,7 @@ onBeforeUnmount(close);
       <div v-if="open" class="select-layer" @mousedown.self="close">
         <div ref="list" class="select-list" :style="place" role="listbox">
           <div
-            v-for="(option, index) in options"
+            v-for="(option, index) in shown"
             :key="option.key"
             class="option"
             :class="{

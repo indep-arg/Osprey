@@ -22,7 +22,8 @@ export const language = ref("en");
 let pluralIndex: (n: number) => number = (n) => (n === 1 ? 0 : 1);
 
 export function setCatalog(next: Catalog | null, code: string) {
-  language.value = code;
+  // "pt_BR" is gettext's spelling; toLocaleString throws on the underscore.
+  language.value = code.replace("_", "-");
   pluralIndex = next ? compilePlural(next.plural) : (n) => (n === 1 ? 0 : 1);
   catalog.value = next;
 }

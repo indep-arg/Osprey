@@ -503,6 +503,10 @@ msgid "'{bare}' can only be marked, not removed."
 msgstr "«{bare}» solo se puede marcar, no recortar."
 
 #: crates/core/src/explain.rs
+msgid "Osprey couldn't read that browser's cookies. Pick another browser: Firefox works best, and recent versions of Chrome and Edge can't be read on Windows."
+msgstr "Osprey no pudo leer las cookies de ese navegador. Elige otro: Firefox es el que mejor funciona, y las versiones recientes de Chrome y Edge no se pueden leer en Windows."
+
+#: crates/core/src/explain.rs
 msgid "YouTube wants to make sure you're not a bot. Wait a while and try again."
 msgstr "YouTube quiere asegurarse de que no eres un bot. Espera un rato y vuelve a intentarlo."
 
@@ -795,6 +799,11 @@ msgstr "Guardando lo grabado..."
 
 #: crates/core/src/runner.rs
 #, python-brace-format
+msgid "Could not write the download history: {e}"
+msgstr "No se pudo escribir el historial de descargas: {e}"
+
+#: crates/core/src/runner.rs
+#, python-brace-format
 msgid "yt-dlp exited with code {code}."
 msgstr "yt-dlp terminó con el código {code}."
 
@@ -933,6 +942,10 @@ msgstr[0] "Lista, {n} video"
 msgstr[1] "Lista, {n} videos"
 
 #: ui/src/components/QueueRow.vue
+msgid "Stopping..."
+msgstr "Deteniendo..."
+
+#: ui/src/components/QueueRow.vue
 msgid "Processing"
 msgstr "Procesando"
 
@@ -983,6 +996,10 @@ msgid "Queued"
 msgstr "En cola"
 
 #: ui/src/components/QueueRow.vue
+msgid "Resume"
+msgstr "Reanudar"
+
+#: ui/src/components/QueueRow.vue
 msgid "Retry"
 msgstr "Reintentar"
 
@@ -990,25 +1007,17 @@ msgstr "Reintentar"
 msgid "Show in folder"
 msgstr "Mostrar en la carpeta"
 
-#: ui/src/components/QueueRow.vue
-msgid "Use cookies from..."
-msgstr "Usar cookies de..."
-
-#: ui/src/components/QueueRow.vue
-msgid "Resume"
-msgstr "Reanudar"
-
 #: ui/src/components/QueueRow.vue ui/src/views/SettingsView.vue
 msgid "What to download"
 msgstr "Qué descargar"
 
 #: ui/src/components/QueueRow.vue
-msgid "Open"
-msgstr "Abrir"
+msgid "Use cookies from..."
+msgstr "Usar cookies de..."
 
 #: ui/src/components/QueueRow.vue
-msgid "Copy link"
-msgstr "Copiar enlace"
+msgid "Open"
+msgstr "Abrir"
 
 #: ui/src/components/QueueRow.vue ui/src/views/DownloadView.vue
 msgid "Stop and save"
@@ -1017,6 +1026,10 @@ msgstr "Detener y guardar"
 #: ui/src/components/QueueRow.vue
 msgid "Pause this download"
 msgstr "Pausar esta descarga"
+
+#: ui/src/components/QueueRow.vue
+msgid "Copy link"
+msgstr "Copiar enlace"
 
 #: ui/src/components/QueueRow.vue
 msgid "Remove"

@@ -31,6 +31,7 @@ use crate::provision::Paths;
 const DOWNLOAD: &str = "[osprey] ";
 const POSTPROCESS: &str = "[osprey-pp] ";
 const FILE: &str = "[osprey-file] ";
+const ID: &str = "[osprey-id] ";
 const LIVE: &str = "[osprey-live] ";
 /// How often the reading loop checks whether the run was cancelled.
 const POLL: Duration = Duration::from_millis(200);
@@ -159,6 +160,8 @@ fn presentation_args() -> Vec<OsString> {
         "postprocess:[osprey-pp] %(progress.status)s|%(progress.postprocessor)s",
         "--print",
         "before_dl:[osprey-live] %(is_live)s",
+        "--print",
+        "before_dl:[osprey-id] %(extractor_key)s %(id)s",
         "--print",
         "after_move:[osprey-file] %(filepath)s",
     ]
@@ -342,11 +345,21 @@ pub fn run(
         match code.map(engine::classify_exit) {
             Some(Outcome::Completed) => Finish::Completed,
             Some(Outcome::StoppedAsConfigured) => Finish::StoppedAsConfigured,
-            Some(Outcome::Failed(code)) => match thumbnail.finished_file(options.ignore_errors) {
-                Some(file) => {
-                    let path = file.display().to_string();
-                    leftovers.saved(&path);
-                    emit(Event::File(path));
+            Some(Outcome::Failed(code)) => match thumbnail.finished_files() {
+                Some(files) => {
+                    for Unembedded { file, id, .. } in files {
+                        let path = file.display().to_string();
+                        leftovers.saved(&path);
+                        emit(Event::File(path));
+                        if let (Some(archive), Some(id)) = (&options.archive, id)
+                            && let Err(e) = add_to_history(Path::new(&archive.file), &id)
+                        {
+                            emit(Event::Log(
+                                Level::Warn,
+                                tr!("Could not write the download history: {e}", e),
+                            ));
+                        }
+                    }
                     Finish::WithoutThumbnail
                 }
                 None => Finish::Failed(
@@ -380,17 +393,32 @@ pub fn run(
     emit(Event::Finished(finish));
 }
 
-/// Tells a run that only failed to embed the thumbnail from one that failed
-/// to download. yt-dlp ends both with an error and reports no file for
-/// either.
+/// Tells a run that only failed to embed thumbnails from one that failed to
+/// download. yt-dlp ends both with an error.
+///
+/// Errors come through stderr and everything else through stdout, each read
+/// by its own thread, so an error can arrive before or after the lines
+/// around it (seen on real runs). They are only counted, and compared at the
+/// end with the embeddings that started and never finished.
 #[derive(Debug, Default)]
 struct ThumbnailWatch {
-    embedding: bool,
-    failed: bool,
-    other_errors: bool,
-    /// The playlist still had videos after the current one.
-    more_videos: bool,
+    /// The current video's file and its `extractor id`.
     file: Option<PathBuf>,
+    id: Option<String>,
+    embedding: bool,
+    failed: Vec<Unembedded>,
+    errors: usize,
+}
+
+/// A downloaded file that was left without its thumbnail.
+#[derive(Debug, Clone, PartialEq)]
+struct Unembedded {
+    file: PathBuf,
+    /// How the download history names the video.
+    id: Option<String>,
+    /// yt-dlp went on and reported the file itself, as it does with
+    /// `--ignore-errors`. It is in the history too then.
+    reported: bool,
 }
 
 impl ThumbnailWatch {
@@ -400,30 +428,65 @@ impl ThumbnailWatch {
             .strip_prefix(POSTPROCESS)
             .and_then(|rest| rest.split_once('|'))
         {
-            self.embedding = status == "started" && name == "EmbedThumbnail";
-        } else if let Some(error) = line.strip_prefix("ERROR:") {
-            if self.embedding && error.trim_start().starts_with("Postprocessing:") {
-                self.failed = true;
-            } else {
-                self.other_errors = true;
+            if status == "started" {
+                self.settle();
+                self.embedding = name == "EmbedThumbnail";
+            } else if status == "finished" && name == "EmbedThumbnail" {
+                self.embedding = false;
             }
-            self.embedding = false;
-        } else if let Some((item, count)) = line
-            .strip_prefix("[download] Downloading item ")
-            .and_then(|rest| rest.split_once(" of "))
-        {
-            self.more_videos = item != count;
+        } else if let Some(id) = rest.strip_prefix(ID) {
+            self.settle();
+            // yt-dlp's make_archive_id.
+            self.id = id
+                .split_once(' ')
+                .map(|(site, id)| format!("{} {id}", site.to_lowercase()));
+        } else if let Some(path) = rest.strip_prefix(FILE) {
+            for failed in &mut self.failed {
+                failed.reported |= failed.file == Path::new(path);
+            }
+        } else if line.starts_with("ERROR:") {
+            self.errors += 1;
         } else if let Some(file) = leftovers::file_in_use(line) {
             self.file = Some(file);
         }
     }
 
-    /// The downloaded file, when the thumbnail is all that went wrong.
-    /// Without `ignore_errors` yt-dlp leaves the rest of a playlist.
-    fn finished_file(self, ignore_errors: bool) -> Option<PathBuf> {
-        let complete = self.failed && !self.other_errors && (ignore_errors || !self.more_videos);
-        self.file.filter(|file| complete && file.is_file())
+    /// yt-dlp moved on: an embedding that hasn't finished by now failed.
+    fn settle(&mut self) {
+        if std::mem::take(&mut self.embedding)
+            && let Some(file) = self.file.clone()
+        {
+            self.failed.push(Unembedded {
+                file,
+                id: self.id.clone(),
+                reported: false,
+            });
+        }
     }
+
+    /// The finished files yt-dlp didn't report, when thumbnails are all that
+    /// went wrong. `None` when something else did.
+    fn finished_files(mut self) -> Option<Vec<Unembedded>> {
+        self.settle();
+        if self.failed.is_empty() || self.errors != self.failed.len() {
+            return None;
+        }
+        self.failed.retain(|failed| !failed.reported);
+        self.failed
+            .iter()
+            .all(|failed| failed.file.is_file())
+            .then_some(self.failed)
+    }
+}
+
+/// yt-dlp only writes a video down once all its postprocessing worked, so
+/// one left without its thumbnail would be downloaded again next time.
+fn add_to_history(file: &Path, id: &str) -> std::io::Result<()> {
+    let mut history = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(file)?;
+    writeln!(history, "{id}")
 }
 
 /// `[osprey-pp] finished|ExtractAudio`: the postprocessor's file is
@@ -445,6 +508,9 @@ fn parse_line(line: &str) -> Option<Event> {
     }
     if let Some(path) = rest.strip_prefix(FILE) {
         return Some(Event::File(path.to_string()));
+    }
+    if rest.starts_with(ID) {
+        return None;
     }
     // "True", "False" or "NA" (a site that doesn't say).
     if let Some(answer) = rest.strip_prefix(LIVE) {
@@ -534,36 +600,88 @@ fn parse_postprocess(rest: &str) -> Option<Event> {
 mod tests {
     use super::*;
 
-    /// Lines recorded from a real .avi download.
+    /// Lines recorded from real .avi downloads, with the error wherever the
+    /// other thread may put it.
     #[test]
     fn a_file_whose_thumbnail_failed_is_still_a_finished_file() {
         let dir = crate::testing::tempdir();
         let file = dir.join("Bunny [1].avi");
         std::fs::write(&file, "video").unwrap();
-        let run = |extra: &[&str], ignore_errors: bool| {
+        let destination = format!("[download] Destination: {}", file.display());
+        let moved = format!("[osprey-file] {}", file.display());
+        let run = |lines: &[&str]| {
             let mut watch = ThumbnailWatch::default();
-            for line in extra {
+            for line in lines {
                 watch.note(line);
             }
-            watch.note(&format!("[download] Destination: {}", file.display()));
-            watch.note("[osprey-pp] finished|VideoRemuxer");
-            watch.note("[osprey-pp] started|EmbedThumbnail");
-            watch.note(
-                "ERROR: Postprocessing: Supported filetypes for thumbnail embedding are: mp3, mkv/mka",
-            );
-            watch.finished_file(ignore_errors)
+            watch.finished_files()
         };
-        assert_eq!(run(&[], false), Some(file.clone()));
-        assert_eq!(run(&["ERROR: something else"], false), None);
-        let first = ["[download] Downloading item 1 of 2"];
-        assert_eq!(run(&first, false), None);
-        assert_eq!(run(&first, true), Some(file.clone()));
+        let lines = [
+            "[osprey-id] HTML5MediaEmbed one-1",
+            &destination,
+            "[osprey-pp] started|VideoRemuxer",
+            "[osprey-pp] finished|VideoRemuxer",
+            "[osprey-pp] started|EmbedThumbnail",
+        ];
+        let error =
+            "ERROR: Postprocessing: Supported filetypes for thumbnail embedding are: mp3, mkv/mka";
+        let unembedded = Unembedded {
+            file: file.clone(),
+            id: Some("html5mediaembed one-1".into()),
+            reported: false,
+        };
+        for at in 0..=lines.len() {
+            let mut lines = lines.to_vec();
+            lines.insert(at, error);
+            assert_eq!(run(&lines), Some(vec![unembedded.clone()]), "{at}");
+            lines.push("ERROR: something else");
+            assert_eq!(run(&lines), None);
+        }
 
-        let mut converting = ThumbnailWatch::default();
-        converting.note(&format!("[download] Destination: {}", file.display()));
-        converting.note("[osprey-pp] started|VideoConvertor");
-        converting.note("ERROR: Postprocessing: Conversion failed!");
-        assert_eq!(converting.finished_file(false), None);
+        // The next video of the playlist worked, and was reported.
+        let mut playlist = lines.to_vec();
+        playlist.extend([
+            error,
+            "[osprey-id] HTML5MediaEmbed two-2",
+            "[download] Destination: /v/two.mp4",
+            "[osprey-pp] started|EmbedThumbnail",
+            "[osprey-pp] finished|EmbedThumbnail",
+            "[osprey-pp] started|MoveFiles",
+            "[osprey-pp] finished|MoveFiles",
+            "[osprey-file] /v/two.mp4",
+        ]);
+        assert_eq!(run(&playlist), Some(vec![unembedded]));
+
+        // With --ignore-errors the error has no prefix, and yt-dlp goes on
+        // and reports the file itself.
+        let mut ignoring = lines.to_vec();
+        ignoring.extend([
+            "ERROR: Supported filetypes for thumbnail embedding are: mp3, mkv/mka",
+            "[osprey-pp] started|MoveFiles",
+            "[osprey-pp] finished|MoveFiles",
+            &moved,
+        ]);
+        assert_eq!(run(&ignoring), Some(Vec::new()));
+
+        let converting = [
+            &destination,
+            "[osprey-pp] started|VideoConvertor",
+            "ERROR: Postprocessing: Conversion failed!",
+        ];
+        assert_eq!(run(&converting), None);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn the_history_gets_one_line_per_video() {
+        let dir = crate::testing::tempdir();
+        let file = dir.join("history.txt");
+        add_to_history(&file, "youtube a").unwrap();
+        add_to_history(&file, "youtube b").unwrap();
+        assert_eq!(
+            std::fs::read_to_string(&file).unwrap(),
+            "youtube a\nyoutube b\n"
+        );
         std::fs::remove_dir_all(dir).unwrap();
     }
 

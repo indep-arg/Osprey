@@ -86,6 +86,9 @@ pub struct ItemView {
     pub qualities: Vec<&'static str>,
     /// What "Best available" gets: "8K", "4K", "1080p"...
     pub best_resolution: Option<String>,
+    /// What the chosen quality gets, which is less than its cap for a small
+    /// video. `None` when it can't be known.
+    pub resolution: Option<String>,
     /// `queued`, `downloading`, `completed` or `failed`.
     pub status: &'static str,
     pub progress: Option<ProgressView>,
@@ -103,6 +106,8 @@ pub struct ItemView {
     pub needs_cookies: bool,
     /// It is the live stream being recorded.
     pub live: bool,
+    /// Running, but being stopped.
+    pub stopping: bool,
 }
 
 #[derive(Debug, Serialize)]
@@ -287,7 +292,12 @@ fn queue(queue: &Queue) -> QueueView {
             .iter()
             .map(|i| {
                 let live = queue.recording() && queue.current() == Some(i.id);
-                item(i, live, queue.running())
+                let stopping = queue.stopping() && queue.current() == Some(i.id);
+                ItemView {
+                    live,
+                    stopping,
+                    ..item(i, queue.running())
+                }
             })
             .collect(),
         input: queue.url_input().to_string(),
@@ -307,7 +317,7 @@ fn queue(queue: &Queue) -> QueueView {
     }
 }
 
-fn item(item: &QueueItem, live: bool, running: bool) -> ItemView {
+fn item(item: &QueueItem, running: bool) -> ItemView {
     let meta = match &item.meta {
         MetaState::Ready(meta) => Some(meta),
         _ => None,
@@ -351,6 +361,13 @@ fn item(item: &QueueItem, live: bool, running: bool) -> ItemView {
         quality: item.settings.quality.key(),
         qualities: qualities(meta, item.settings.quality),
         best_resolution: meta.and_then(Metadata::best_resolution),
+        resolution: match wanted(&item.settings) {
+            Wanted::Video { cap } | Wanted::VideoOnly { cap } => {
+                meta.and_then(|m| m.resolution(cap))
+            }
+            // The site's ready-made file is often a small one.
+            Wanted::SingleFile { .. } | Wanted::Audio | Wanted::Custom => None,
+        },
         status,
         progress,
         path,
@@ -360,7 +377,8 @@ fn item(item: &QueueItem, live: bool, running: bool) -> ItemView {
         paused_at: item.paused.and_then(|p| p.fraction()),
         without_thumbnail: item.without_thumbnail,
         needs_cookies: item.needs_cookies(),
-        live,
+        live: false,
+        stopping: false,
     }
 }
 

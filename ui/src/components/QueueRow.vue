@@ -11,6 +11,7 @@ import {
   FolderOpen,
   LoaderCircle,
   Pause,
+  Play,
   Radio,
   RotateCcw,
   Square,
@@ -32,22 +33,18 @@ const lookupFailed = computed(
   () => props.item.status === "queued" && props.item.lookup === "failed",
 );
 
-/** "1080p", or null when the best is asked for and isn't known. */
-const resolution = computed(() => {
-  const { kind, quality, bestResolution } = props.item;
-  if (kind !== "video") return null;
-  return quality === "best" ? bestResolution : `${quality}p`;
-});
-
 // What to download and its quality, in one list.
 const format = computed(() =>
   props.item.kind === "video" ? `video:${props.item.quality}` : props.item.kind,
 );
-const formatText = computed(() =>
-  props.item.kind === "video"
-    ? t("Video · {quality}", { quality: resolution.value ?? t("Best") })
-    : t("Audio only"),
-);
+const formatText = computed(() => {
+  const { kind, quality, resolution } = props.item;
+  if (kind !== "video") return t("Audio only");
+  if (resolution) return t("Video · {quality}", { quality: resolution });
+  if (quality === "best") return t("Video · {quality}", { quality: t("Best") });
+  // Only the cap is known: "Up to 1080p".
+  return choices("quality").find((choice) => choice.key === quality)?.label ?? quality;
+});
 const formats = computed(() => [
   ...choices("quality")
     .filter((choice) => props.item.qualities.includes(choice.key))
@@ -99,6 +96,7 @@ const filling = computed(() => {
 
 const progressText = computed(() => {
   const progress = props.item.progress;
+  if (props.item.stopping) return t("Stopping...");
   if (!progress) return "";
   if (progress.processing) return t("Processing");
   if (progress.downloaded === 0) return t("Starting...");
@@ -112,7 +110,7 @@ const progressText = computed(() => {
 /** The second line: its text, and the icon and color of its state. */
 const state = computed(() => {
   const item = props.item;
-  const more = [resolution.value, ...details.value].filter(Boolean);
+  const more = [item.resolution, ...details.value].filter(Boolean);
   const line = (first: string) => [first, ...more].join(" · ");
   if (item.status === "failed") return { icon: CircleX, tone: "bad", text: item.error ?? "" };
   if (item.status === "completed") {
@@ -127,7 +125,8 @@ const state = computed(() => {
   if (item.lookup === "fetching") {
     return { icon: null, tone: "", text: t("Looking up this link...") };
   }
-  if (lookupFailed.value) {
+  // It can be resumed all the same; the Retry button says what failed.
+  if (lookupFailed.value && (!item.paused || item.needsCookies)) {
     return {
       icon: TriangleAlert,
       tone: "warn",
@@ -160,7 +159,7 @@ async function copy() {
 </script>
 
 <template>
-  <article class="item" :class="{ running }">
+  <article class="item" :class="{ running, crowded: item.needsCookies && item.status === 'queued' }">
     <Transition name="fade">
       <div
         v-if="filling !== null"
@@ -189,7 +188,7 @@ async function copy() {
 
     <div class="body">
       <h3 class="title selectable" :title="title">{{ title }}</h3>
-      <p class="state" :class="[state.tone, { long: canRetry }]">
+      <p class="state" :class="[state.tone, { long: canRetry && state.tone }]">
         <component :is="state.icon" v-if="state.icon" />
         <span class="selectable">{{ state.text }}</span>
       </p>
@@ -198,9 +197,18 @@ async function copy() {
     <!-- Only actions that apply are shown; none are shown disabled. -->
     <div class="actions">
       <button
-        v-if="item.needsCookies"
+        v-if="item.paused && item.needsCookies"
         class="icon-btn"
-        :title="t('Retry')"
+        :title="t('Resume')"
+        :aria-label="t('Resume')"
+        @click="api.queue('resume', item.id)"
+      >
+        <Play />
+      </button>
+      <button
+        v-if="item.needsCookies || (item.paused && lookupFailed)"
+        class="icon-btn"
+        :title="item.needsCookies ? t('Retry') : `${t('Retry')}: ${item.lookupError ?? ''}`"
         :aria-label="t('Retry')"
         @click="api.queue('retry', item.id)"
       >
@@ -215,6 +223,17 @@ async function copy() {
       >
         <FolderOpen />
       </button>
+      <UiSelect
+        v-if="item.status === 'queued'"
+        class="format"
+        small
+        end
+        :model-value="format"
+        :text="formatText"
+        :options="formats"
+        :label="t('What to download')"
+        @update:model-value="pickFormat"
+      />
       <span v-if="filling !== null" class="percent">{{ percent(filling) }}</span>
       <UiSelect
         v-else-if="item.needsCookies"
@@ -227,9 +246,6 @@ async function copy() {
         :label="t('Use cookies from...')"
         @update:model-value="api.queue('cookies', item.id, $event)"
       />
-      <button v-else-if="canRetry" class="btn btn-small" @click="api.queue('retry', item.id)">
-        {{ t("Retry") }}
-      </button>
       <button
         v-else-if="item.paused"
         class="btn btn-small"
@@ -237,17 +253,9 @@ async function copy() {
       >
         {{ t("Resume") }}
       </button>
-      <UiSelect
-        v-else-if="item.status === 'queued'"
-        class="format"
-        small
-        end
-        :model-value="format"
-        :text="formatText"
-        :options="formats"
-        :label="t('What to download')"
-        @update:model-value="pickFormat"
-      />
+      <button v-else-if="canRetry" class="btn btn-small" @click="api.queue('retry', item.id)">
+        {{ t("Retry") }}
+      </button>
       <button
         v-else-if="item.status === 'completed' && item.path"
         class="btn btn-small"
@@ -256,14 +264,13 @@ async function copy() {
         {{ t("Open") }}
       </button>
 
+      <!-- Pausing comes before copying, so that Remove doesn't appear under
+           the pointer of whoever clicks it twice. -->
       <div class="icons">
-        <button class="icon-btn" :title="t('Copy link')" :aria-label="t('Copy link')" @click="copy">
-          <Check v-if="copied" class="copied" />
-          <Copy v-else />
-        </button>
         <button
           v-if="running"
           class="icon-btn"
+          :disabled="item.stopping"
           :title="item.live ? t('Stop and save') : t('Pause this download')"
           :aria-label="item.live ? t('Stop and save') : t('Pause this download')"
           @click="api.queue('stop_item', item.id)"
@@ -271,8 +278,12 @@ async function copy() {
           <Square v-if="item.live" />
           <Pause v-else />
         </button>
+        <button class="icon-btn" :title="t('Copy link')" :aria-label="t('Copy link')" @click="copy">
+          <Check v-if="copied" class="copied" />
+          <Copy v-else />
+        </button>
         <button
-          v-else
+          v-if="!running"
           class="icon-btn"
           :title="t('Remove')"
           :aria-label="t('Remove')"
@@ -440,6 +451,16 @@ async function copy() {
 }
 .actions .btn {
   min-width: 96px;
+}
+/* Two dropdowns leave no room for the reason beside them. */
+@media (max-width: 967px) {
+  .crowded {
+    flex-wrap: wrap;
+  }
+  .crowded .actions {
+    flex-basis: 100%;
+    justify-content: flex-end;
+  }
 }
 .icons {
   display: flex;

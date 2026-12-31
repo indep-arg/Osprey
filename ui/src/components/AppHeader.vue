@@ -9,6 +9,7 @@ import { addLinks, canOpen, navigate, store } from "../lib/store";
 import MainMenu from "./MainMenu.vue";
 
 const menuOpen = ref(store.dev.menu);
+const menuButton = ref<HTMLButtonElement>();
 const linkPlaceholder = computed(() => {
   const clipboard = store.clipboardOffer;
   return !store.input.trim() && clipboard ? clipboard : t("Paste a video or playlist link...");
@@ -91,6 +92,7 @@ function paste(event: ClipboardEvent) {
 
     <div class="side end">
       <button
+        ref="menuButton"
         class="icon-btn"
         :class="{ active: menuOpen }"
         :title="t('Menu')"
@@ -102,7 +104,7 @@ function paste(event: ClipboardEvent) {
         <Menu />
       </button>
     </div>
-    <MainMenu v-if="menuOpen" @close="menuOpen = false" />
+    <MainMenu v-if="menuOpen" :button="menuButton" @close="menuOpen = false" />
   </header>
 </template>
 
@@ -135,7 +137,7 @@ function paste(event: ClipboardEvent) {
 }
 /* Too narrow for the menu to fit beside the page's column: the field starts
    where the list does and the menu ends where it does. */
-@media (max-width: 943px) {
+@media (max-width: 967px) {
   .main {
     /* The same gutters as the screen below, where scrollbars take room. */
     overflow: hidden;

@@ -502,6 +502,10 @@ msgid "'{bare}' can only be marked, not removed."
 msgstr ""
 
 #: crates/core/src/explain.rs
+msgid "Osprey couldn't read that browser's cookies. Pick another browser: Firefox works best, and recent versions of Chrome and Edge can't be read on Windows."
+msgstr ""
+
+#: crates/core/src/explain.rs
 msgid "YouTube wants to make sure you're not a bot. Wait a while and try again."
 msgstr ""
 
@@ -794,6 +798,11 @@ msgstr ""
 
 #: crates/core/src/runner.rs
 #, python-brace-format
+msgid "Could not write the download history: {e}"
+msgstr ""
+
+#: crates/core/src/runner.rs
+#, python-brace-format
 msgid "yt-dlp exited with code {code}."
 msgstr ""
 
@@ -932,6 +941,10 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: ui/src/components/QueueRow.vue
+msgid "Stopping..."
+msgstr ""
+
+#: ui/src/components/QueueRow.vue
 msgid "Processing"
 msgstr ""
 
@@ -982,6 +995,10 @@ msgid "Queued"
 msgstr ""
 
 #: ui/src/components/QueueRow.vue
+msgid "Resume"
+msgstr ""
+
+#: ui/src/components/QueueRow.vue
 msgid "Retry"
 msgstr ""
 
@@ -989,24 +1006,16 @@ msgstr ""
 msgid "Show in folder"
 msgstr ""
 
-#: ui/src/components/QueueRow.vue
-msgid "Use cookies from..."
-msgstr ""
-
-#: ui/src/components/QueueRow.vue
-msgid "Resume"
-msgstr ""
-
 #: ui/src/components/QueueRow.vue ui/src/views/SettingsView.vue
 msgid "What to download"
 msgstr ""
 
 #: ui/src/components/QueueRow.vue
-msgid "Open"
+msgid "Use cookies from..."
 msgstr ""
 
 #: ui/src/components/QueueRow.vue
-msgid "Copy link"
+msgid "Open"
 msgstr ""
 
 #: ui/src/components/QueueRow.vue ui/src/views/DownloadView.vue
@@ -1015,6 +1024,10 @@ msgstr ""
 
 #: ui/src/components/QueueRow.vue
 msgid "Pause this download"
+msgstr ""
+
+#: ui/src/components/QueueRow.vue
+msgid "Copy link"
 msgstr ""
 
 #: ui/src/components/QueueRow.vue

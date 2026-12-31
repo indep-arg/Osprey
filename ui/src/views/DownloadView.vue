@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The Download screen: the queue, how far it is, and its activity log.
-import { computed, ref, type ComponentPublicInstance } from "vue";
+import { computed, nextTick, ref, type ComponentPublicInstance } from "vue";
 import {
   Download,
   FolderOpen,
@@ -27,8 +27,11 @@ const showLog = ref(false);
 // from the real width to keep the list lined up with the footer.
 function fitLane(el: Element | ComponentPublicInstance | null) {
   if (!(el instanceof HTMLElement)) return;
-  const scrollbar = el.offsetWidth - el.clientWidth;
-  el.style.marginRight = `${-(scrollbar + 4)}px`;
+  // On the first render the list isn't in the document yet and measures 0.
+  void nextTick(() => {
+    const scrollbar = el.offsetWidth - el.clientWidth;
+    el.style.marginRight = `${-(scrollbar + 4)}px`;
+  });
 }
 
 const queue = computed(() => props.snap.queue);

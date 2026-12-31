@@ -103,11 +103,21 @@ impl Metadata {
 
     /// What the best format is called: "8K", "4K", or "1080p" and the like.
     pub fn best_resolution(&self) -> Option<String> {
-        let best = self
-            .formats
-            .iter()
-            .filter(|f| f.video && f.height.is_some())
-            .max_by_key(|f| (f.height, f.width))?;
+        self.resolution(None)
+    }
+
+    /// The same for the format a download capped at `cap` gets: the tallest
+    /// that fits or, like yt-dlp, the smallest when none does.
+    pub fn resolution(&self, cap: Option<u32>) -> Option<String> {
+        let videos = || {
+            self.formats
+                .iter()
+                .filter(|f| f.video && f.height.is_some())
+        };
+        let best = videos()
+            .filter(|f| cap.is_none_or(|cap| f.height <= Some(cap)))
+            .max_by_key(|f| (f.height, f.width))
+            .or_else(|| videos().min_by_key(|f| (f.height, f.width)))?;
         let (height, width) = (best.height?, best.width.unwrap_or(0));
         Some(if height >= 4320 || width >= 7680 {
             "8K".into()
