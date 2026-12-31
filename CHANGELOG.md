@@ -2,6 +2,12 @@
 
 All notable changes to Osprey are listed here, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the version numbers follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Security
+
+- Updated the libraries Osprey is built on, which fixes a known issue on Linux where a malformed D-Bus message could cut the app off from D-Bus (`zbus`, RUSTSEC-2026-0724).
+
 ## [0.10.1] - 2026-12-13
 
 ### Added
